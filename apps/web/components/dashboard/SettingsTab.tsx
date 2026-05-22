@@ -1,7 +1,7 @@
 "use client";
 import React from 'react';
 import { 
-    Settings, FileText, Globe, Power, Trash2, Loader2, Copy, Check 
+    Settings, FileText, Globe, Power, Trash2, Loader2, Copy, Check, Plus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,6 +18,8 @@ interface SettingsTabProps {
     setChatbot: (val: any) => void;
     name: string;
     setName: (val: string) => void;
+    suggestedQuestions: string[];
+    setSuggestedQuestions: (val: string[]) => void;
     file: File | null;
     setFile: (file: File | null) => void;
     saving: boolean;
@@ -34,6 +36,8 @@ export default function SettingsTab({
     setChatbot,
     name,
     setName,
+    suggestedQuestions = [],
+    setSuggestedQuestions,
     file,
     setFile,
     saving,
@@ -83,7 +87,70 @@ export default function SettingsTab({
                                 disabled={saving}
                             />
                         </div>
-                        <Button size="sm" onClick={handleUpdateSettings} disabled={saving || !name.trim()} className="text-xs">
+                        
+                        {/* Suggested Questions Section */}
+                        <div className="space-y-3 pt-4 border-t">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-xs font-semibold">Commonly Asked Questions</Label>
+                                <Button 
+                                    type="button" 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={() => {
+                                        if (suggestedQuestions.length >= 6) {
+                                            alert("You can add up to 6 suggested questions.");
+                                            return;
+                                        }
+                                        setSuggestedQuestions([...suggestedQuestions, ""]);
+                                    }}
+                                    className="h-7 px-2 text-[10px] gap-1"
+                                    disabled={saving}
+                                >
+                                    <Plus size={12} /> Add Question
+                                </Button>
+                            </div>
+                            <p className="text-[10px] text-muted-foreground">
+                                These will be shown as quick-clickable question pills in the widget before starting a conversation.
+                            </p>
+                            
+                            <div className="space-y-2">
+                                {suggestedQuestions.map((q, idx) => (
+                                    <div key={idx} className="flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                                        <Input
+                                            value={q}
+                                            onChange={e => {
+                                                const updated = [...suggestedQuestions];
+                                                updated[idx] = e.target.value;
+                                                setSuggestedQuestions(updated);
+                                            }}
+                                            placeholder={`e.g., "What pricing plans do you offer?"`}
+                                            className="text-xs flex-1"
+                                            disabled={saving}
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => {
+                                                const updated = suggestedQuestions.filter((_, i) => i !== idx);
+                                                setSuggestedQuestions(updated);
+                                            }}
+                                            className="h-8 w-8 p-0 text-destructive hover:bg-destructive/10 shrink-0"
+                                            disabled={saving}
+                                        >
+                                            <Trash2 size={14} />
+                                        </Button>
+                                    </div>
+                                ))}
+                                {suggestedQuestions.length === 0 && (
+                                    <div className="text-[11px] text-muted-foreground italic py-3 text-center bg-muted/20 border border-dashed rounded-lg">
+                                        No commonly asked questions configured. Click &quot;Add Question&quot; above.
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <Button size="sm" onClick={handleUpdateSettings} disabled={saving || !name.trim()} className="text-xs mt-2">
                             {saving ? <Loader2 size={16} className="mr-2 animate-spin" /> : null} Save Profiles
                         </Button>
                     </CardContent>

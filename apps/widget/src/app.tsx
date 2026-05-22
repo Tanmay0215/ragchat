@@ -26,6 +26,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [config, setConfig] = useState<any>(null);
+  const [chatbotData, setChatbotData] = useState<any>(null);
   
   // Intercom-like state
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -65,6 +66,25 @@ export function App() {
     const interval = setInterval(handleConfigUpdate, 300);
     return () => clearInterval(interval);
   }, []);
+
+  // Load chatbot data from public endpoint on config load
+  useEffect(() => {
+    if (!config) return;
+    const fetchChatbotData = async () => {
+      try {
+        const res = await fetch(`${config.apiHost}/api/public/chatbots/${config.chatbotId}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.chatbot) {
+            setChatbotData(data.chatbot);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load chatbot details:', err);
+      }
+    };
+    fetchChatbotData();
+  }, [config]);
 
   // Load conversation history on config load
   useEffect(() => {
@@ -291,18 +311,14 @@ export function App() {
     setInput('');
   };
 
-  const sendMessage = async (e: Event) => {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
-
+  const submitMessage = async (text: string) => {
     const userMessage: Message = {
       id: `msg-${Date.now()}`,
       role: 'user',
-      content: input.trim(),
+      content: text,
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setInput('');
     setIsLoading(true);
     setError(null);
 
@@ -416,6 +432,19 @@ export function App() {
     }
   };
 
+  const sendMessage = async (e: Event) => {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+    const text = input.trim();
+    setInput('');
+    await submitMessage(text);
+  };
+
+  const handleSuggestionClick = async (question: string) => {
+    if (isLoading) return;
+    await submitMessage(question);
+  };
+
   // Auto-scroll to bottom
   useEffect(() => {
     if (messagesEndRef.current) {
@@ -475,12 +504,32 @@ export function App() {
           
           <div className="chat-messages">
             {messages.length === 0 && (
-              <div className="chat-welcome">
-                <div className="chat-welcome-icon">👋</div>
-                <div className="chat-welcome-text">
-                  {config.welcomeMessage || 'Hello! How can we help you today?'}
+              <>
+                <div className="chat-welcome">
+                  <div className="chat-welcome-icon">👋</div>
+                  <div className="chat-welcome-text">
+                    {(chatbotData && chatbotData.welcomeMessage) || config.welcomeMessage || 'Hello! How can we help you today?'}
+                  </div>
                 </div>
-              </div>
+                {chatbotData?.suggestedQuestions && chatbotData.suggestedQuestions.filter((q: string) => q.trim() !== '').length > 0 && (
+                  <div className="chat-suggestions-container">
+                    {chatbotData.suggestedQuestions
+                      .filter((q: string) => q.trim() !== '')
+                      .map((question: string, index: number) => (
+                        <button
+                          key={index}
+                          type="button"
+                          className="chat-suggestion-pill animate-in fade-in slide-in-from-bottom-2 duration-300"
+                          style={{ animationDelay: `${index * 50}ms` }}
+                          onClick={() => handleSuggestionClick(question)}
+                          disabled={isLoading}
+                        >
+                          {question}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </>
             )}
             
             {messages.map((message) => {

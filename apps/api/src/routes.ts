@@ -72,7 +72,7 @@ router.put('/chatbots/:id', requireAuth, async (req: AuthRequest, res: any) => {
         if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
         
         const { id } = req.params;
-        const { name, welcomeMessage } = req.body;
+        const { name, welcomeMessage, suggestedQuestions } = req.body;
 
         // Verify chatbot belongs to user
         const existingChatbot = await db.query.chatbot.findFirst({
@@ -99,6 +99,7 @@ router.put('/chatbots/:id', requireAuth, async (req: AuthRequest, res: any) => {
         const updateData: any = { updatedAt: new Date() };
         if (name !== undefined) updateData.name = name;
         if (welcomeMessage !== undefined) updateData.welcomeMessage = welcomeMessage;
+        if (suggestedQuestions !== undefined) updateData.suggestedQuestions = suggestedQuestions;
 
         await db.update(schema.chatbot)
             .set(updateData)
@@ -708,10 +709,31 @@ router.get('/chatbots/:id/analytics', requireAuth, async (req: AuthRequest, res:
   }
 });
 
+// Public endpoint to get chatbot configuration for the widget
+router.get('/public/chatbots/:id', async (req: any, res: any) => {
+  try {
+    const { id } = req.params;
+    const chatbot = await db.query.chatbot.findFirst({
+      where: eq(schema.chatbot.id, id as string),
+    });
 
-/* ==========================================================================
-   PUBLIC INTERCOM SNIPPET ENDPOINTS (Used by floating web widget)
-   ========================================================================== */
+    if (!chatbot) {
+      return res.status(404).json({ error: 'Chatbot not found' });
+    }
+
+    res.json({
+      chatbot: {
+        id: chatbot.id,
+        name: chatbot.name,
+        welcomeMessage: chatbot.welcomeMessage,
+        suggestedQuestions: chatbot.suggestedQuestions || [],
+      }
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to fetch chatbot config' });
+  }
+});
 
 // Public endpoint to get messages for a conversation in the widget (polling)
 router.get('/public/conversations/:id/messages', async (req: any, res: any) => {

@@ -23,6 +23,7 @@ export default function Dashboard() {
     const [hasBot, setHasBot] = useState<boolean | null>(null); // null represents loading
     const [loading, setLoading] = useState(true);
     const [name, setName] = useState('');
+    const [suggestedQuestions, setSuggestedQuestions] = useState<string[]>([]);
     const [file, setFile] = useState<File | null>(null);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -96,6 +97,7 @@ export default function Dashboard() {
             if (bots.length > 0) {
                 setChatbot(bots[0]);
                 setName(bots[0].name);
+                setSuggestedQuestions(bots[0].suggestedQuestions || []);
                 setHasBot(true);
             } else {
                 setHasBot(false);
@@ -301,12 +303,13 @@ export default function Dashboard() {
             const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, welcomeMessage: chatbot.welcomeMessage }),
+                body: JSON.stringify({ name, welcomeMessage: chatbot.welcomeMessage, suggestedQuestions }),
                 credentials: 'include',
             });
             if (res.ok) {
                 const data = await res.json();
                 setChatbot(data.chatbot);
+                setSuggestedQuestions(data.chatbot.suggestedQuestions || []);
                 alert("Settings updated successfully!");
             }
         } catch (e) {
@@ -672,6 +675,8 @@ export default function Dashboard() {
                         setChatbot={setChatbot}
                         name={name}
                         setName={setName}
+                        suggestedQuestions={suggestedQuestions}
+                        setSuggestedQuestions={setSuggestedQuestions}
                         file={file}
                         setFile={setFile}
                         saving={saving}

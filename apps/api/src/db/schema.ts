@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer, unique, customType } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, unique, customType, jsonb } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
 const vector768 = customType<{ data: number[]; driverData: string }>({
@@ -80,6 +80,7 @@ export const chatbot = pgTable("Chatbot", {
   name: text("name").notNull(),
   geminiFileUri: text("geminiFileUri"),
   welcomeMessage: text("welcomeMessage").default("Hello! How can I help you today?").notNull(),
+  suggestedQuestions: jsonb("suggestedQuestions").$type<string[]>().default([]).notNull(),
   createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
   userId: text("userId").notNull().references(() => user.id, { onDelete: "restrict", onUpdate: "cascade" }),

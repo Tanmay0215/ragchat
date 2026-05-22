@@ -537,6 +537,75 @@ export const widgetStyles = `
   border: 1px solid #bfdbfe;
 }
 
+.chat-suggestions-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  align-self: center;
+  margin-top: -10px;
+  padding-bottom: 20px;
+  box-sizing: border-box;
+}
+
+.chat-suggestion-pill {
+  background: white;
+  color: #4b5563;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  line-height: 1.4;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.chat-suggestion-pill:hover:not(:disabled) {
+  background: #f9fafb;
+  border-color: #667eea;
+  color: #1f2937;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px rgba(102, 126, 234, 0.08);
+}
+
+.chat-suggestion-pill:active:not(:disabled) {
+  transform: translateY(0);
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.chat-suggestion-pill:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Custom CSS classes matching tailwind-like animation utilities in Preact widget */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  animation-name: fadeInUp;
+  animation-fill-mode: both;
+}
+
+.duration-300 {
+  animation-duration: 300ms;
+}
+
 @media (max-width: 480px) {
   .chat-window {
     width: calc(100vw - 40px);
@@ -547,4 +616,5 @@ export const widgetStyles = `
   }
 }
 `;
+
 
