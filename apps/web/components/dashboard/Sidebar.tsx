@@ -2,7 +2,7 @@
 import React from 'react';
 import { 
     ChevronLeft, Inbox, Users, 
-    BarChart3, Settings, LogOut, Bot 
+    BarChart3, Settings, LogOut, Bot, Database 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -10,8 +10,8 @@ interface SidebarProps {
     chatbot: any;
     sidebarOpen: boolean;
     setSidebarOpen: (val: boolean) => void;
-    activeTab: 'analytics' | 'settings' | 'inbox' | 'organization';
-    setActiveTab: (tab: 'analytics' | 'settings' | 'inbox' | 'organization') => void;
+    activeTab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge';
+    setActiveTab: (tab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge') => void;
     inboxConversations: any[];
     handleSignOut: () => void;
 }
@@ -77,6 +77,15 @@ export default function Sidebar({
                 >
                     <Users size={18} className="mr-2 text-emerald-500" />
                     {sidebarOpen && <span>Organization</span>}
+                </Button>
+
+                <Button
+                    variant={activeTab === 'knowledge' ? 'secondary' : 'ghost'}
+                    className="w-full justify-start hover:bg-muted"
+                    onClick={() => setActiveTab('knowledge')}
+                >
+                    <Database size={18} className="mr-2 text-violet-500" />
+                    {sidebarOpen && <span>Knowledge Base</span>}
                 </Button>
             </nav>
 

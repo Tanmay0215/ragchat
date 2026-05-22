@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/lib/auth-client';
+import { toast } from 'sonner';
 
 // Import Broken Down Subcomponents
 import SetupScreen from '@/components/dashboard/SetupScreen';
@@ -11,6 +12,7 @@ import InboxTab from '@/components/dashboard/InboxTab';
 import OrganizationTab from '@/components/dashboard/OrganizationTab';
 import AnalyticsTab from '@/components/dashboard/AnalyticsTab';
 import SettingsTab from '@/components/dashboard/SettingsTab';
+import KnowledgeBaseTab from '@/components/dashboard/KnowledgeBaseTab';
 
 export default function Dashboard() {
     const router = useRouter();
@@ -24,13 +26,14 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true);
     const [name, setName] = useState('');
     const [suggestedQuestions, setSuggestedQuestions] = useState<string[]>([]);
-    const [file, setFile] = useState<File | null>(null);
+    const [files, setFiles] = useState<File[]>([]);
     const [saving, setSaving] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [documents, setDocuments] = useState<any[]>([]);
     const [sidebarOpen, setSidebarOpen] = useState(true);
     
     // Tabs Support - Default is live support Inbox now
-    const [activeTab, setActiveTab] = useState<'analytics' | 'settings' | 'inbox' | 'organization'>('inbox');
+    const [activeTab, setActiveTab] = useState<'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge'>('inbox');
     
     // Analytics
     const [analytics, setAnalytics] = useState({
@@ -74,7 +77,7 @@ export default function Dashboard() {
 
     // Setup Form States (for first chatbot creation)
     const [setupName, setSetupName] = useState('');
-    const [setupFile, setSetupFile] = useState<File | null>(null);
+    const [setupFiles, setSetupFiles] = useState<File[]>([]);
     const [setupLoading, setSetupLoading] = useState(false);
 
     // Redirect to login if unauthenticated
@@ -247,11 +250,13 @@ export default function Dashboard() {
     // First Chatbot setup creation
     const handleSetupSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!setupFile) return alert("Please select a knowledge base file");
+        if (setupFiles.length === 0) return toast.error("Please select at least one knowledge base file");
         setSetupLoading(true);
 
         const formData = new FormData();
-        formData.append('file', setupFile);
+        for (let i = 0; i < setupFiles.length; i++) {
+            formData.append('files', setupFiles[i]);
+        }
         formData.append('name', setupName.trim() || 'My Support Assistant');
 
         try {
@@ -265,11 +270,11 @@ export default function Dashboard() {
                 await fetchChatbot(); // Reload chatbot state
             } else {
                 const error = await res.json();
-                alert(error.error || 'Upload failed');
+                toast.error(error.error || 'Upload failed');
             }
         } catch (err) {
             console.error(err);
-            alert('Error creating chatbot');
+            toast.error('Error creating chatbot');
         } finally {
             setSetupLoading(false);
         }
@@ -310,7 +315,7 @@ export default function Dashboard() {
                 const data = await res.json();
                 setChatbot(data.chatbot);
                 setSuggestedQuestions(data.chatbot.suggestedQuestions || []);
-                alert("Settings updated successfully!");
+                toast.success("Settings updated successfully!");
             }
         } catch (e) {
             console.error(e);
@@ -321,10 +326,12 @@ export default function Dashboard() {
 
     // Update file/knowledge base
     const handleUpdateFile = async () => {
-        if (!file || !chatbot?.id) return;
+        if (files.length === 0 || !chatbot?.id) return;
         setUploading(true);
         const formData = new FormData();
-        formData.append('file', file);
+        for (let i = 0; i < files.length; i++) {
+            formData.append('files', files[i]);
+        }
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
             const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}/file`, {
@@ -335,8 +342,9 @@ export default function Dashboard() {
             if (res.ok) {
                 const data = await res.json();
                 setChatbot(data.chatbot);
-                setFile(null);
-                alert("Knowledge base file updated successfully!");
+                setFiles([]);
+                await fetchDocuments(chatbot.id);
+                toast.success("Knowledge base files uploaded successfully!");
             }
         } catch (e) {
             console.error(e);
@@ -344,6 +352,63 @@ export default function Dashboard() {
             setUploading(false);
         }
     };
+
+    const fetchDocuments = async (botId: string) => {
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/chatbots/${botId}/documents`, {
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setDocuments(data.documents || []);
+            }
+        } catch (e) {
+            console.error("Error fetching documents:", e);
+        }
+    };
+
+    const handleDeleteDocument = async (docId: string) => {
+        if (!chatbot?.id) return;
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}/documents/${docId}`, {
+                method: 'DELETE',
+                credentials: 'include',
+            });
+            if (res.ok) {
+                fetchDocuments(chatbot.id);
+            } else {
+                const data = await res.json();
+                toast.error(data.error || 'Failed to delete document');
+            }
+        } catch (e) {
+            console.error("Error deleting document:", e);
+            toast.error('Failed to delete document');
+        }
+    };
+
+    // Polling and fetching documents
+    useEffect(() => {
+        if (!chatbot?.id) {
+            setDocuments([]);
+            return;
+        }
+
+        fetchDocuments(chatbot.id);
+
+        let interval: NodeJS.Timeout | null = null;
+        const hasProcessing = documents.some(doc => doc.status === 'processing');
+        if (hasProcessing) {
+            interval = setInterval(() => {
+                fetchDocuments(chatbot.id);
+            }, 3000);
+        }
+
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [chatbot?.id, documents.some(doc => doc.status === 'processing')]);
 
     const handleCopyEmbedCode = () => {
         if (!chatbot?.id) return;
@@ -486,7 +551,7 @@ export default function Dashboard() {
             if (res.ok) {
                 const data = await res.json();
                 setChatbot(data.chatbot);
-                alert("Linked organization changed successfully!");
+                toast.success("Linked organization changed successfully!");
             }
         } catch (e) {
             console.error(e);
@@ -595,8 +660,8 @@ export default function Dashboard() {
             <SetupScreen 
                 setupName={setupName}
                 setSetupName={setSetupName}
-                setupFile={setupFile}
-                setSetupFile={setSetupFile}
+                setupFiles={setupFiles}
+                setSetupFiles={setSetupFiles}
                 setupLoading={setupLoading}
                 handleSetupSubmit={handleSetupSubmit}
                 handleSignOut={handleSignOut}
@@ -677,15 +742,24 @@ export default function Dashboard() {
                         setName={setName}
                         suggestedQuestions={suggestedQuestions}
                         setSuggestedQuestions={setSuggestedQuestions}
-                        file={file}
-                        setFile={setFile}
                         saving={saving}
-                        uploading={uploading}
                         embedCodeCopied={embedCodeCopied}
                         handleUpdateSettings={handleUpdateSettings}
-                        handleUpdateFile={handleUpdateFile}
                         handleCopyEmbedCode={handleCopyEmbedCode}
                         handleDelete={handleDelete}
+                    />
+                )}
+
+                {activeTab === 'knowledge' && (
+                    <KnowledgeBaseTab 
+                        chatbot={chatbot}
+                        files={files}
+                        setFiles={setFiles}
+                        uploading={uploading}
+                        handleUpdateFile={handleUpdateFile}
+                        documents={documents}
+                        handleDeleteDocument={handleDeleteDocument}
+                        fetchDocuments={fetchDocuments}
                     />
                 )}
             </main>

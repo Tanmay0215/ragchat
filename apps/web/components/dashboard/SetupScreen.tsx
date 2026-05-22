@@ -9,8 +9,8 @@ import { Label } from '@/components/ui/label';
 interface SetupScreenProps {
     setupName: string;
     setSetupName: (val: string) => void;
-    setupFile: File | null;
-    setSetupFile: (file: File | null) => void;
+    setupFiles: File[];
+    setSetupFiles: (files: File[]) => void;
     setupLoading: boolean;
     handleSetupSubmit: (e: React.FormEvent) => void;
     handleSignOut: () => void;
@@ -19,8 +19,8 @@ interface SetupScreenProps {
 export default function SetupScreen({
     setupName,
     setSetupName,
-    setupFile,
-    setSetupFile,
+    setupFiles = [],
+    setSetupFiles,
     setupLoading,
     handleSetupSubmit,
     handleSignOut
@@ -71,18 +71,26 @@ export default function SetupScreen({
                                     <input 
                                         type="file" 
                                         accept=".pdf,.txt,.md"
-                                        onChange={e => setSetupFile(e.target.files?.[0] || null)} 
+                                        multiple
+                                        onChange={e => setSetupFiles(Array.from(e.target.files || []))} 
                                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                                         required
                                         disabled={setupLoading}
                                     />
                                     <div className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
-                                        setupFile ? 'border-indigo-500 bg-indigo-50/20' : 'border-muted-foreground/25 hover:border-indigo-500/50'
+                                        setupFiles.length > 0 ? 'border-indigo-500 bg-indigo-50/20' : 'border-muted-foreground/25 hover:border-indigo-500/50'
                                     }`}>
-                                        {setupFile ? (
-                                            <div className="flex items-center justify-center gap-3 text-indigo-600 dark:text-indigo-400">
-                                                <FileText size={28} />
-                                                <span className="font-semibold text-xs truncate max-w-[200px]">{setupFile.name}</span>
+                                        {setupFiles.length > 0 ? (
+                                            <div className="flex flex-col items-center justify-center gap-2 text-indigo-600 dark:text-indigo-400">
+                                                <div className="flex items-center gap-2">
+                                                    <FileText size={28} />
+                                                    <span className="font-semibold text-xs">
+                                                        {setupFiles.length} file{setupFiles.length > 1 ? 's' : ''} selected
+                                                    </span>
+                                                </div>
+                                                <div className="text-[10px] text-muted-foreground truncate max-w-[300px]">
+                                                    {setupFiles.map(f => f.name).join(', ')}
+                                                </div>
                                             </div>
                                         ) : (
                                             <div className="text-muted-foreground">

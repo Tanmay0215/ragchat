@@ -43,6 +43,9 @@ async function embedBatch(texts: string[]): Promise<number[][]> {
         const res = await ai.models.embedContent({
           model: 'gemini-embedding-2',
           contents: text,
+          config: {
+            outputDimensionality: 768,
+          }
         });
         return (res.embeddings?.[0]?.values as number[]) ?? [];
       })
@@ -73,12 +76,6 @@ export async function processDocument(
 
     const chunks = chunkText(rawText);
     const embeddings = await embedBatch(chunks);
-
-    // Replace old chunks for this chatbot
-    await db.delete(schema.documentChunk).where(eq(schema.documentChunk.chatbotId, chatbotId));
-    await db.delete(schema.document).where(
-      sql`${schema.document.chatbotId} = ${chatbotId} AND ${schema.document.id} != ${doc.id}`
-    );
 
     // Insert in batches of 100
     const chunkValues = chunks.map((content, i) => ({
@@ -114,6 +111,9 @@ export async function retrieveContext(
   const res = await ai.models.embedContent({
     model: 'gemini-embedding-2',
     contents: query,
+    config: {
+      outputDimensionality: 768,
+    }
   });
   const queryEmbedding = (res.embeddings?.[0]?.values as number[]) ?? [];
   if (queryEmbedding.length === 0) return [];

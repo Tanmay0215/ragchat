@@ -4,7 +4,7 @@ import { generateAnswerStream, generateSimpleChatStream, isSimpleMessage, genera
 import { processDocument, retrieveContext } from './services/rag';
 import { db } from './db';
 import * as schema from './db/schema';
-import { eq, desc, asc, and } from 'drizzle-orm';
+import { eq, desc, asc, and, sql } from 'drizzle-orm';
 import fs from 'fs';
 import { requireAuth, AuthRequest } from './middleware/auth';
 
@@ -120,14 +120,14 @@ router.put('/chatbots/:id', requireAuth, async (req: AuthRequest, res: any) => {
 });
 
 // Update chatbot file
-router.put('/chatbots/:id/file', requireAuth, upload.single('file'), async (req: AuthRequest, res: any) => {
+router.put('/chatbots/:id/file', requireAuth, upload.any(), async (req: AuthRequest, res: any) => {
     try {
         if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
         
         const { id } = req.params;
-        const file = req.file;
+        const files = req.files as Express.Multer.File[];
 
-        if (!file) {
+        if (!files || files.length === 0) {
             return res.status(400).json({ error: 'No file uploaded' });
         }
 
@@ -150,8 +150,17 @@ router.put('/chatbots/:id/file', requireAuth, upload.single('file'), async (req:
 
         if (!hasAccess) return res.status(403).json({ error: 'Forbidden' });
 
-        // Process file through RAG pipeline
-        await processDocument(chatbot.id, file.path, file.mimetype, file.originalname || file.filename);
+        // Process files through RAG pipeline
+        for (const file of files) {
+            await processDocument(chatbot.id, file.path, file.mimetype, file.originalname || file.filename);
+            
+            // Cleanup local file
+            try {
+                fs.unlinkSync(file.path);
+            } catch (e) {
+                console.error("Error deleting file", e);
+            }
+        }
 
         const updatedChatbot = await db.query.chatbot.findFirst({
             where: eq(schema.chatbot.id, id as string),
@@ -160,17 +169,86 @@ router.put('/chatbots/:id/file', requireAuth, upload.single('file'), async (req:
             }
         });
 
-        // Cleanup local file
-        try {
-            fs.unlinkSync(file.path);
-        } catch (e) {
-            console.error("Error deleting file", e);
-        }
-
         res.json({ success: true, chatbot: updatedChatbot });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Failed to update file' });
+    }
+});
+
+// Get all documents for a chatbot
+router.get('/chatbots/:id/documents', requireAuth, async (req: AuthRequest, res: any) => {
+    try {
+        if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+        const { id } = req.params;
+
+        const chatbot = await db.query.chatbot.findFirst({ where: eq(schema.chatbot.id, id as string) });
+        if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
+
+        // Verify permissions
+        let hasAccess = chatbot.userId === req.user.id;
+        if (!hasAccess && chatbot.organizationId) {
+            const membership = await db.query.organizationMember.findFirst({
+                where: and(
+                    eq(schema.organizationMember.organizationId, chatbot.organizationId),
+                    eq(schema.organizationMember.userId, req.user.id)
+                )
+            });
+            if (membership && (membership.role === 'owner' || membership.role === 'admin' || membership.role === 'agent')) {
+                hasAccess = true;
+            }
+        }
+        if (!hasAccess) return res.status(403).json({ error: 'Forbidden' });
+
+        const docs = await db.query.document.findMany({
+            where: eq(schema.document.chatbotId, id as string),
+            orderBy: [sql`${schema.document.createdAt} DESC`]
+        });
+
+        res.json({ success: true, documents: docs });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Failed to fetch documents' });
+    }
+});
+
+// Delete a specific document and its chunks
+router.delete('/chatbots/:id/documents/:docId', requireAuth, async (req: AuthRequest, res: any) => {
+    try {
+        if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+        const { id, docId } = req.params;
+
+        const chatbot = await db.query.chatbot.findFirst({ where: eq(schema.chatbot.id, id as string) });
+        if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
+
+        // Verify permissions
+        let hasAccess = chatbot.userId === req.user.id;
+        if (!hasAccess && chatbot.organizationId) {
+            const membership = await db.query.organizationMember.findFirst({
+                where: and(
+                    eq(schema.organizationMember.organizationId, chatbot.organizationId),
+                    eq(schema.organizationMember.userId, req.user.id)
+                )
+            });
+            if (membership && (membership.role === 'owner' || membership.role === 'admin')) {
+                hasAccess = true;
+            }
+        }
+        if (!hasAccess) return res.status(403).json({ error: 'Forbidden' });
+
+        // Delete from documentChunk first (due to cascade it's automatic, but let's be explicit and safe)
+        await db.delete(schema.documentChunk).where(eq(schema.documentChunk.documentId, docId as string));
+        await db.delete(schema.document).where(
+            and(
+                eq(schema.document.id, docId as string),
+                eq(schema.document.chatbotId, id as string)
+            )
+        );
+
+        res.json({ success: true });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Failed to delete document' });
     }
 });
 
@@ -214,15 +292,15 @@ router.delete('/chatbots/:id', requireAuth, async (req: AuthRequest, res: any) =
     }
 });
 
-// Create a chatbot and upload file
-router.post('/upload', requireAuth, upload.single('file'), async (req: AuthRequest, res: any) => {
+// Create a chatbot and upload file(s)
+router.post('/upload', requireAuth, upload.any(), async (req: AuthRequest, res: any) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
     
     const { name, organizationId } = req.body; 
-    const file = req.file;
+    const files = req.files as Express.Multer.File[];
 
-    if (!file) {
+    if (!files || files.length === 0) {
       return res.status(400).json({ error: 'No file uploaded' });
     }
 
@@ -246,20 +324,22 @@ router.post('/upload', requireAuth, upload.single('file'), async (req: AuthReque
         organizationId: organizationId || null
     }).returning();
 
-    // 2. Process file through RAG pipeline (parse → chunk → embed → store)
-    await processDocument(newChatbot.id, file.path, file.mimetype, file.originalname || file.filename);
+    // 2. Process files through RAG pipeline (parse → chunk → embed → store)
+    for (const file of files) {
+      await processDocument(newChatbot.id, file.path, file.mimetype, file.originalname || file.filename);
+      
+      // Cleanup local file
+      try {
+        fs.unlinkSync(file.path);
+      } catch (e) {
+        console.error("Error deleting file", e);
+      }
+    }
 
     const chatbot = await db.query.chatbot.findFirst({
         where: eq(schema.chatbot.id, newChatbot.id),
         with: { organization: true }
     });
-
-    // Cleanup local file
-    try {
-        fs.unlinkSync(file.path);
-    } catch (e) {
-        console.error("Error deleting file", e);
-    }
 
     res.json({ success: true, chatbot });
   } catch (error) {
