@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Turborepo
+.turbo/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Next.js (web/)
+.next/
+out/
+next-env.d.ts
+
+# Vite & TypeScript build output (widget/ & api/)
+dist/
+build/
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Prisma SQLite DB (api/)
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+
+# Uploads (api/)
+apps/api/uploads/
+
+# OS and Editor
+.DS_Store
+.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json

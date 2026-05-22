@@ -1,0 +1,375 @@
+"use client";
+import React from 'react';
+import ReactMarkdown from 'react-markdown';
+import { 
+    Inbox, Send, CheckCircle2, Loader2 
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+interface InboxTabProps {
+    inboxConversations: any[];
+    inboxCurrentConvId: string | null;
+    setInboxCurrentConvId: (id: string | null) => void;
+    inboxMessages: any[];
+    inboxInput: string;
+    setInboxInput: (val: string) => void;
+    inboxSending: boolean;
+    inboxFilter: 'all' | 'open' | 'closed';
+    setInboxFilter: (filter: 'all' | 'open' | 'closed') => void;
+    inboxModeFilter: 'all' | 'ai' | 'human';
+    setInboxModeFilter: (filter: 'all' | 'ai' | 'human') => void;
+    inboxMessagesEndRef: React.RefObject<HTMLDivElement | null>;
+    handleSendInboxReply: (e: React.FormEvent) => void;
+    handleAssignInboxConversation: (userId: string | null) => void;
+    handleToggleInboxMode: (currentMode: 'ai' | 'human') => void;
+    handleToggleInboxStatus: (currentStatus: 'open' | 'closed') => void;
+    chatbot: any;
+    session: any;
+}
+
+export default function InboxTab({
+    inboxConversations,
+    inboxCurrentConvId,
+    setInboxCurrentConvId,
+    inboxMessages,
+    inboxInput,
+    setInboxInput,
+    inboxSending,
+    inboxFilter,
+    setInboxFilter,
+    inboxModeFilter,
+    setInboxModeFilter,
+    inboxMessagesEndRef,
+    handleSendInboxReply,
+    handleAssignInboxConversation,
+    handleToggleInboxMode,
+    handleToggleInboxStatus,
+    chatbot,
+    session
+}: InboxTabProps) {
+    // Filter inbox conversations list based on status and mode filters
+    const filteredInboxConversations = inboxConversations.filter(c => {
+        const matchesStatus = inboxFilter === 'all' || c.status === inboxFilter;
+        const matchesMode = inboxModeFilter === 'all' || c.mode === inboxModeFilter;
+        return matchesStatus && matchesMode;
+    });
+
+    const activeInboxConversation = inboxConversations.find(c => c.id === inboxCurrentConvId);
+
+    return (
+        <div className="flex-1 flex overflow-hidden bg-background">
+            {/* Column 1 - Conversations List */}
+            <div className="w-[300px] border-r flex flex-col bg-card shrink-0">
+                <div className="p-4 border-b h-[70px] flex items-center justify-between shrink-0">
+                    <div className="flex items-center gap-2">
+                        <Inbox size={18} className="text-indigo-500" />
+                        <span className="font-bold text-sm">Live Inbox</span>
+                    </div>
+                    <span className="text-xs bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400 font-bold px-2 py-0.5 rounded-full">
+                        {inboxConversations.filter(c => c.status === 'open').length} Open
+                    </span>
+                </div>
+
+                {/* Inbox Filters Bar */}
+                <div className="p-3 border-b bg-muted/20 flex flex-col gap-2 shrink-0">
+                    <div className="flex gap-1">
+                        <Button 
+                            variant={inboxFilter === 'open' ? 'secondary' : 'ghost'} 
+                            size="sm" 
+                            onClick={() => setInboxFilter('open')}
+                            className="flex-1 text-[11px] h-7"
+                        >
+                            Open
+                        </Button>
+                        <Button 
+                            variant={inboxFilter === 'closed' ? 'secondary' : 'ghost'} 
+                            size="sm" 
+                            onClick={() => setInboxFilter('closed')}
+                            className="flex-1 text-[11px] h-7"
+                        >
+                            Closed
+                        </Button>
+                        <Button 
+                            variant={inboxFilter === 'all' ? 'secondary' : 'ghost'} 
+                            size="sm" 
+                            onClick={() => setInboxFilter('all')}
+                            className="flex-1 text-[11px] h-7"
+                        >
+                            All
+                        </Button>
+                    </div>
+                    <div className="flex gap-1 items-center justify-between text-[10px] text-muted-foreground px-1">
+                        <span>Mode:</span>
+                        <div className="flex gap-1">
+                            <button onClick={() => setInboxModeFilter('all')} className={`px-1.5 py-0.5 rounded ${inboxModeFilter === 'all' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-bold' : ''}`}>All</button>
+                            <button onClick={() => setInboxModeFilter('ai')} className={`px-1.5 py-0.5 rounded ${inboxModeFilter === 'ai' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-bold' : ''}`}>AI</button>
+                            <button onClick={() => setInboxModeFilter('human')} className={`px-1.5 py-0.5 rounded ${inboxModeFilter === 'human' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-bold' : ''}`}>Agent</button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Conversational Cards */}
+                <div className="flex-1 overflow-y-auto divide-y divide-muted max-h-[calc(100vh-170px)]">
+                    {filteredInboxConversations.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground h-[200px]">
+                            <Inbox size={24} className="mb-2 opacity-50" />
+                            <p className="text-xs">No matching chats found.</p>
+                        </div>
+                    ) : (
+                        filteredInboxConversations.map((c) => (
+                            <div
+                                key={c.id}
+                                onClick={() => setInboxCurrentConvId(c.id)}
+                                className={`p-4 cursor-pointer transition-colors relative hover:bg-muted/30 ${
+                                    inboxCurrentConvId === c.id ? 'bg-indigo-50/30 dark:bg-indigo-950/10 border-l-2 border-indigo-500' : ''
+                                }`}
+                            >
+                                <div className="flex items-start justify-between mb-1.5">
+                                    <h3 className="font-bold text-xs truncate max-w-[160px]">
+                                        {c.title || `Chat with Guest`}
+                                    </h3>
+                                    <span className="text-[10px] text-muted-foreground min-w-[50px] text-right font-medium">
+                                        {new Date(c.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    </span>
+                                </div>
+                                
+                                <div className="flex items-center gap-2">
+                                    {c.mode === 'human' ? (
+                                        <span className="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-bold text-[9px] px-1.5 py-0.5 rounded flex items-center gap-1 shrink-0">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live Agent
+                                        </span>
+                                    ) : (
+                                        <span className="bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400 font-bold text-[9px] px-1.5 py-0.5 rounded flex items-center gap-1 shrink-0">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span> AI bot
+                                        </span>
+                                    )}
+                                    
+                                    {c.assignedTo ? (
+                                        <span className="text-[10px] text-muted-foreground truncate max-w-[100px]">
+                                            👤 {c.assignedTo.name || c.assignedTo.email}
+                                        </span>
+                                    ) : (
+                                        <span className="text-[10px] text-red-500 dark:text-red-400 font-medium bg-red-50 dark:bg-red-950/30 px-1 py-0.5 rounded">
+                                            Unassigned
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        ))
+                    )}
+                </div>
+            </div>
+
+            {/* Column 2 - Main Operator Feed */}
+            <div className="flex-1 flex flex-col overflow-hidden bg-muted/10">
+                {activeInboxConversation ? (
+                    <>
+                        {/* Thread Header */}
+                        <div className="px-6 py-3 border-b bg-card flex justify-between items-center h-[70px] shrink-0">
+                            <div>
+                                <h3 className="font-bold text-sm truncate max-w-sm">
+                                    {activeInboxConversation.title || "Active Guest Support Chat"}
+                                </h3>
+                                <p className="text-[11px] text-muted-foreground truncate">
+                                    ID: <span className="font-mono">{activeInboxConversation.id}</span>
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Button 
+                                    variant="outline" 
+                                    size="sm" 
+                                    onClick={() => handleToggleInboxMode(activeInboxConversation.mode)}
+                                    className="text-xs h-8"
+                                >
+                                    {activeInboxConversation.mode === 'human' ? (
+                                        <>🤖 Handback to AI</>
+                                    ) : (
+                                        <>🧑‍💼 Take Over Mode</>
+                                    )}
+                                </Button>
+
+                                <Button 
+                                    variant={activeInboxConversation.status === 'open' ? 'secondary' : 'default'} 
+                                    size="sm"
+                                    onClick={() => handleToggleInboxStatus(activeInboxConversation.status)}
+                                    className="text-xs h-8"
+                                >
+                                    {activeInboxConversation.status === 'open' ? (
+                                        <><CheckCircle2 size={14} className="mr-1 text-emerald-500" /> Close Chat</>
+                                    ) : (
+                                        <>Reopen Chat</>
+                                    )}
+                                </Button>
+                            </div>
+                        </div>
+
+                        {/* Message History Feed */}
+                        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                            {inboxMessages.length === 0 ? (
+                                <div className="flex items-center justify-center h-full text-muted-foreground text-xs">
+                                    Loading conversation history...
+                                </div>
+                            ) : (
+                                inboxMessages.map((msg) => {
+                                    const isUser = msg.role === 'user';
+                                    const isAgent = msg.role === 'agent';
+                                    const isSystem = msg.senderName === 'System';
+
+                                    if (isSystem) {
+                                        return (
+                                            <div key={msg.id} className="flex justify-center">
+                                                <span className="bg-muted border border-border px-3 py-1 rounded-full text-[10px] text-muted-foreground max-w-[80%] text-center">
+                                                    ℹ️ {msg.content}
+                                                </span>
+                                            </div>
+                                        );
+                                    }
+
+                                    return (
+                                        <div 
+                                            key={msg.id} 
+                                            className={`flex flex-col ${
+                                                isUser ? 'items-start' : 'items-end'
+                                            }`}
+                                        >
+                                            <span className="text-[10px] text-muted-foreground mb-1 px-1">
+                                                {isUser ? '👤 Guest' : isAgent ? `🧑‍💼 Operator: ${msg.senderName || 'Agent'}` : '🤖 AI Agent'}
+                                            </span>
+                                            
+                                            <div className={`max-w-[70%] rounded-2xl px-4 py-2 text-xs leading-relaxed ${
+                                                isUser 
+                                                    ? 'bg-card text-foreground border rounded-tl-none shadow-sm' 
+                                                    : isAgent 
+                                                        ? 'bg-indigo-600 text-white rounded-tr-none' 
+                                                        : 'bg-violet-600 text-white rounded-tr-none'
+                                            }`}>
+                                                {isUser ? (
+                                                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                                                ) : (
+                                                    <div className="prose prose-xs prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0.5 [&_h1]:text-sm [&_h2]:text-xs [&_h3]:text-xs [&_strong]:font-bold [&_code]:bg-white/20 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-white/10 [&_pre]:p-2 [&_pre]:rounded [&_blockquote]:border-l-2 [&_blockquote]:border-white/40 [&_blockquote]:pl-2 [&_blockquote]:italic">
+                                                        <ReactMarkdown>{msg.content}</ReactMarkdown>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })
+                            )}
+                            <div ref={inboxMessagesEndRef} />
+                        </div>
+
+                        {/* Operator Message Input */}
+                        <div className="p-4 border-t bg-card shrink-0">
+                            {activeInboxConversation.status === 'closed' ? (
+                                <div className="p-2 text-center text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg">
+                                    This conversation is marked as closed. Re-open it or send a message to re-activate support mode.
+                                </div>
+                            ) : null}
+                            <form onSubmit={handleSendInboxReply} className="flex gap-2 mt-2">
+                                <Input
+                                    value={inboxInput}
+                                    onChange={e => setInboxInput(e.target.value)}
+                                    placeholder={
+                                        activeInboxConversation.mode === 'human' 
+                                            ? "Type live reply as human agent..." 
+                                            : "Take over chat and write message..."
+                                    }
+                                    className="flex-1 text-xs border-indigo-200 focus-visible:ring-indigo-500"
+                                    disabled={inboxSending}
+                                />
+                                <Button type="submit" disabled={inboxSending || !inboxInput.trim()} className="bg-indigo-600 text-white hover:bg-indigo-700 text-xs">
+                                    <Send size={16} className="mr-1" /> Reply
+                                </Button>
+                            </form>
+                        </div>
+                    </>
+                ) : (
+                    <div className="flex flex-col items-center justify-center h-full text-center p-8 max-w-sm mx-auto text-muted-foreground">
+                        <Inbox size={48} className="mb-4 text-indigo-300 animate-pulse" />
+                        <h3 className="font-bold text-sm text-foreground mb-1">Select a Live Chat</h3>
+                        <p className="text-xs">Select any customer support conversation on the left to review metrics, monitor chat activity, and reply to customers manually.</p>
+                    </div>
+                )}
+            </div>
+
+            {/* Column 3 - Right Telemetry Info Dashboard */}
+            {activeInboxConversation && (
+                <div className="w-[240px] border-l bg-card flex flex-col p-4 space-y-4 shrink-0 text-xs overflow-y-auto">
+                    <h3 className="font-bold text-xs uppercase text-muted-foreground border-b pb-2 tracking-wide">Customer Profile</h3>
+                    
+                    <div className="space-y-3">
+                        <div>
+                            <p className="text-[10px] text-muted-foreground">Status</p>
+                            <span className={`inline-block font-bold mt-0.5 px-2 py-0.5 rounded text-[10px] ${
+                                activeInboxConversation.status === 'open' 
+                                    ? 'bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-400' 
+                                    : 'bg-muted text-muted-foreground'
+                            }`}>
+                                {activeInboxConversation.status.toUpperCase()}
+                            </span>
+                        </div>
+
+                        <div>
+                            <p className="text-[10px] text-muted-foreground">Assigned Teammate</p>
+                            {activeInboxConversation.assignedTo ? (
+                                <div className="space-y-1.5 mt-1">
+                                    <p className="font-semibold text-foreground">
+                                        👤 {activeInboxConversation.assignedTo.name || activeInboxConversation.assignedTo.email}
+                                    </p>
+                                    <Button 
+                                        variant="ghost" 
+                                        size="sm" 
+                                        onClick={() => handleAssignInboxConversation(null)}
+                                        className="text-[10px] h-6 p-0 text-red-500 hover:text-red-600 hover:bg-transparent"
+                                    >
+                                        Unassign Teammate
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div className="space-y-2 mt-1">
+                                    <p className="text-[11px] text-red-500 font-medium">Unassigned</p>
+                                    <Button 
+                                        size="sm" 
+                                        onClick={() => handleAssignInboxConversation(session?.user?.id || null)}
+                                        className="w-full text-[10px] h-7 bg-indigo-50 text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-400 hover:bg-indigo-100"
+                                    >
+                                        Assign to Me
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+
+                        <div>
+                            <p className="text-[10px] text-muted-foreground">Chatbot Source</p>
+                            <p className="font-semibold text-foreground mt-0.5">
+                                🤖 {chatbot?.name}
+                            </p>
+                        </div>
+
+                        <div>
+                            <p className="text-[10px] text-muted-foreground">Telemetry ID</p>
+                            <p className="font-mono text-[10px] text-muted-foreground select-all mt-0.5 truncate bg-muted p-1 rounded">
+                                {activeInboxConversation.id}
+                            </p>
+                        </div>
+
+                        <div>
+                            <p className="text-[10px] text-muted-foreground">Visitor Created</p>
+                            <p className="font-semibold mt-0.5">
+                                {new Date(activeInboxConversation.createdAt).toLocaleString()}
+                            </p>
+                        </div>
+
+                        <div>
+                            <p className="text-[10px] text-muted-foreground">Last Message Time</p>
+                            <p className="font-semibold mt-0.5">
+                                {new Date(activeInboxConversation.updatedAt).toLocaleString()}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
