@@ -21,12 +21,15 @@ export function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const isLoadingRef = useRef(false);
+  useEffect(() => { isLoadingRef.current = isLoading; }, [isLoading]);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [config, setConfig] = useState<any>(null);
   
   // Intercom-like state
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const conversationIdRef = useRef<string | null>(null);
   const [mode, setMode] = useState<'ai' | 'human'>('ai');
   const [status, setStatus] = useState<'open' | 'closed'>('open');
   const [unreadCount, setUnreadCount] = useState<number>(0);
@@ -78,9 +81,11 @@ export function App() {
     if (storedConvId) {
       localStorage.setItem(`ragchat_conv_${config.chatbotId}`, storedConvId);
       localStorage.setItem(`ragchat_session_id_${config.chatbotId}`, storedConvId);
+      conversationIdRef.current = storedConvId;
       setConversationId(storedConvId);
       loadConversationHistory(storedConvId);
     } else {
+      conversationIdRef.current = null;
       setConversationId(null);
       setMessages([]);
       setMode('ai');
@@ -136,6 +141,9 @@ export function App() {
     if (!isOpen || !conversationId || !config) return;
 
     const pollInterval = setInterval(async () => {
+      // Skip polling updates if we are actively streaming a response
+      if (isLoadingRef.current) return;
+      
       try {
         const res = await fetch(`${config.apiHost}/api/public/conversations/${conversationId}/messages`);
         if (!res.ok) return;
@@ -273,6 +281,7 @@ export function App() {
     localStorage.removeItem(`ragchat_session_id_${config.chatbotId}`);
     localStorage.removeItem(`ragchat_unread_${config.chatbotId}`);
     localStorage.removeItem(`ragchat_last_read_${config.chatbotId}`);
+    conversationIdRef.current = null;
     setConversationId(null);
     setMessages([]);
     setMode('ai');
@@ -309,7 +318,8 @@ export function App() {
       const res = await fetch(`${config.apiHost}/api/chat/${config.chatbotId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMessage.content, conversationId }),
+        // Use the ref so we always send the latest conversationId even if state hasn't re-rendered yet
+        body: JSON.stringify({ message: userMessage.content, conversationId: conversationIdRef.current }),
       });
 
       if (!res.ok) {
@@ -338,9 +348,10 @@ export function App() {
           if (line.startsWith('data: ')) {
             try {
               const data = JSON.parse(line.slice(6));
-              if (data.conversationId && !conversationId) {
+              if (data.conversationId && !conversationIdRef.current) {
                 localStorage.setItem(`ragchat_conv_${config.chatbotId}`, data.conversationId);
                 localStorage.setItem(`ragchat_session_id_${config.chatbotId}`, data.conversationId);
+                conversationIdRef.current = data.conversationId;
                 setConversationId(data.conversationId);
               }
               if (data.mode) {
@@ -495,6 +506,13 @@ export function App() {
                     )}
                     {isUser ? (
                       <div className="message-text">{message.content}</div>
+                    ) : message.content === '' ? (
+                      // Empty assistant bubble = still loading; show typing dots instead of blank
+                      <div className="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                      </div>
                     ) : (
                       <div 
                         className="message-text"
@@ -506,17 +524,7 @@ export function App() {
               );
             })}
             
-            {isLoading && (
-              <div className="message message-assistant">
-                <div className="message-content">
-                  <div className="typing-indicator">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                  </div>
-                </div>
-              </div>
-            )}
+            {/* Typing indicator is rendered INSIDE the empty assistant bubble (see message map above), not as a separate bubble */}
             
             {error && (
               <div className="message message-error">

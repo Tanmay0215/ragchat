@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
-import { uploadToGemini, generateAnswerStream, generateSimpleChatStream, isSimpleMessage, generateConversationTitle } from './services/gemini';
+import { generateAnswerStream, generateSimpleChatStream, isSimpleMessage, generateConversationTitle } from './services/gemini';
+import { processDocument, retrieveContext } from './services/rag';
 import { db } from './db';
 import * as schema from './db/schema';
 import { eq, desc, asc, and } from 'drizzle-orm';
@@ -148,13 +149,8 @@ router.put('/chatbots/:id/file', requireAuth, upload.single('file'), async (req:
 
         if (!hasAccess) return res.status(403).json({ error: 'Forbidden' });
 
-        // Upload new file to Gemini
-        const fileUri = await uploadToGemini(file.path, file.mimetype);
-
-        // Update chatbot with new file URI
-        await db.update(schema.chatbot)
-            .set({ geminiFileUri: fileUri, updatedAt: new Date() })
-            .where(eq(schema.chatbot.id, id as string));
+        // Process file through RAG pipeline
+        await processDocument(chatbot.id, file.path, file.mimetype, file.originalname || file.filename);
 
         const updatedChatbot = await db.query.chatbot.findFirst({
             where: eq(schema.chatbot.id, id as string),
@@ -242,22 +238,19 @@ router.post('/upload', requireAuth, upload.single('file'), async (req: AuthReque
       }
     }
 
-    // 1. Upload to Gemini
-    const fileUri = await uploadToGemini(file.path, file.mimetype);
-
-    // 2. Create chatbot with authenticated user
+    // 1. Create chatbot record
     const [newChatbot] = await db.insert(schema.chatbot).values({
         name: name || 'My Support Bot',
-        geminiFileUri: fileUri,
         userId: req.user.id,
         organizationId: organizationId || null
     }).returning();
 
+    // 2. Process file through RAG pipeline (parse → chunk → embed → store)
+    await processDocument(newChatbot.id, file.path, file.mimetype, file.originalname || file.filename);
+
     const chatbot = await db.query.chatbot.findFirst({
         where: eq(schema.chatbot.id, newChatbot.id),
-        with: {
-            organization: true
-        }
+        with: { organization: true }
     });
 
     // Cleanup local file
@@ -354,9 +347,6 @@ router.post('/chat/:widgetId', async (req: any, res: any) => {
       return;
     }
 
-    // Check if it's a simple message that doesn't need RAG
-    const useRAG = !isSimpleMessage(message) && chatbot.geminiFileUri;
-
     // Set up streaming response
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
@@ -366,27 +356,23 @@ router.post('/chat/:widgetId', async (req: any, res: any) => {
     let tokensUsed = 0;
 
     try {
-      if (useRAG && chatbot.geminiFileUri) {
-        // Use RAG with streaming
-        const stream = generateAnswerStream(message, chatbot.geminiFileUri);
-        for await (const chunk of stream) {
-          if (typeof chunk === 'string') {
-            fullAnswer += chunk;
-            res.write(`data: ${JSON.stringify({ chunk, done: false })}\n\n`);
-          } else if (chunk && typeof chunk === 'object' && 'tokensUsed' in chunk) {
-            tokensUsed = chunk.tokensUsed || 0;
-          }
-        }
+      const simple = isSimpleMessage(message);
+      let stream: AsyncGenerator<any>;
+
+      if (!simple) {
+        // Retrieve relevant context from vector store, then generate with RAG
+        const context = await retrieveContext(chatbot.id, message);
+        stream = generateAnswerStream(message, context, chatbot.name);
       } else {
-        // Simple chat without RAG
-        const stream = generateSimpleChatStream(message);
-        for await (const chunk of stream) {
-          if (typeof chunk === 'string') {
-            fullAnswer += chunk;
-            res.write(`data: ${JSON.stringify({ chunk, done: false })}\n\n`);
-          } else if (chunk && typeof chunk === 'object' && 'tokensUsed' in chunk) {
-            tokensUsed = chunk.tokensUsed || 0;
-          }
+        stream = generateSimpleChatStream(message, chatbot.name);
+      }
+
+      for await (const chunk of stream) {
+        if (typeof chunk === 'string') {
+          fullAnswer += chunk;
+          res.write(`data: ${JSON.stringify({ chunk, done: false })}\n\n`);
+        } else if (chunk && typeof chunk === 'object' && 'tokensUsed' in chunk) {
+          tokensUsed = chunk.tokensUsed || 0;
         }
       }
 
@@ -401,25 +387,11 @@ router.post('/chat/:widgetId', async (req: any, res: any) => {
 
       // Generate title if this is the first exchange in the conversation
       if (!conversation.title) {
-        const messages = await db.query.message.findMany({
-          where: eq(schema.message.conversationId, conversation.id),
-          orderBy: [asc(schema.message.createdAt)],
-          limit: 4, // First few messages for title generation
-        });
-        
-        if (messages.length >= 2) {
-          try {
-            const title = await generateConversationTitle(
-              messages.map(m => ({ role: m.role, content: m.content }))
-            );
-            await db.update(schema.conversation)
-              .set({ title, updatedAt: new Date() })
-              .where(eq(schema.conversation.id, conversation.id));
-            conversation.title = title;
-          } catch (error) {
-            console.error('Error generating title:', error);
-          }
-        }
+        const title = generateConversationTitle();
+        await db.update(schema.conversation)
+          .set({ title, updatedAt: new Date() })
+          .where(eq(schema.conversation.id, conversation.id));
+        conversation.title = title;
       }
 
       // Send final message with conversation ID

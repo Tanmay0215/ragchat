@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { db } from './db';
+import { db, ensureVectorExtension } from './db';
 import routes from './routes';
 import { auth } from './lib/auth';
 import { toNodeHandler } from 'better-auth/node';
@@ -33,8 +33,10 @@ app.use(express.json());
 
 app.use('/api', routes);
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+ensureVectorExtension().then(() => {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
 });
 
 export { app, db };

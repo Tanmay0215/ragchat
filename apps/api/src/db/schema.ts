@@ -1,5 +1,11 @@
-import { pgTable, text, timestamp, boolean, integer, unique, foreignKey } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, unique, customType } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
+
+const vector768 = customType<{ data: number[]; driverData: string }>({
+  dataType() { return 'vector(768)'; },
+  toDriver(val: number[]) { return `[${val.join(',')}]`; },
+  fromDriver(val: string) { return val.replace(/^\[|\]$/g, '').split(',').map(Number); },
+});
 
 export const user = pgTable("User", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -162,4 +168,35 @@ export const messageRelations = relations(message, ({ one }) => ({
     fields: [message.senderId],
     references: [user.id],
   }),
+}));
+
+export const document = pgTable("Document", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  chatbotId: text("chatbotId").notNull().references(() => chatbot.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  mimeType: text("mimeType").notNull(),
+  status: text("status").default("processing").notNull(), // 'processing' | 'ready' | 'error'
+  chunkCount: integer("chunkCount").default(0).notNull(),
+  createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
+});
+
+export const documentChunk = pgTable("DocumentChunk", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  documentId: text("documentId").notNull().references(() => document.id, { onDelete: "cascade" }),
+  chatbotId: text("chatbotId").notNull().references(() => chatbot.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  chunkIndex: integer("chunkIndex").notNull(),
+  embedding: vector768("embedding"),
+  createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+});
+
+export const documentRelations = relations(document, ({ one, many }) => ({
+  chatbot: one(chatbot, { fields: [document.chatbotId], references: [chatbot.id] }),
+  chunks: many(documentChunk),
+}));
+
+export const documentChunkRelations = relations(documentChunk, ({ one }) => ({
+  document: one(document, { fields: [documentChunk.documentId], references: [document.id] }),
+  chatbot: one(chatbot, { fields: [documentChunk.chatbotId], references: [chatbot.id] }),
 }));

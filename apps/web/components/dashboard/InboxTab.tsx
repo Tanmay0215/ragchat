@@ -341,13 +341,6 @@ export default function InboxTab({
                         </div>
 
                         <div>
-                            <p className="text-[10px] text-muted-foreground">Chatbot Source</p>
-                            <p className="font-semibold text-foreground mt-0.5">
-                                🤖 {chatbot?.name}
-                            </p>
-                        </div>
-
-                        <div>
                             <p className="text-[10px] text-muted-foreground">Telemetry ID</p>
                             <p className="font-mono text-[10px] text-muted-foreground select-all mt-0.5 truncate bg-muted p-1 rounded">
                                 {activeInboxConversation.id}

@@ -25,77 +25,26 @@ STRICT RULES — follow every one of these without exception:
 - Respond in the same language the user writes in.
 - Sound human and warm — not robotic or scripted.`;
 
-export const uploadToGemini = async (filePath: string, mimeType: string) => {
+function buildContextPrompt(message: string, context: string[]): string {
+  if (context.length === 0) return message;
+  const contextBlock = context.map((c, i) => `[${i + 1}] ${c}`).join('\n\n');
+  return `Use the following knowledge base excerpts to answer the question. Answer naturally without referencing the excerpts directly.
+
+${contextBlock}
+
+Question: ${message}`;
+}
+
+export const generateAnswer = async (message: string, context: string[], chatbotName?: string) => {
   try {
-    const uploadResponse = await ai.files.upload({
-      file: filePath,
-      config: {
-        mimeType,
-        displayName: "Support Document",
-      },
-    });
-    console.log(`Uploaded file ${uploadResponse.displayName} as: ${uploadResponse.uri}`);
-    return uploadResponse.uri;
-  } catch (error) {
-    console.error("Error uploading to Gemini:", error);
-    throw error;
-  }
-};
-
-const mimeTypeCache = new Map<string, string>();
-
-const resolveMimeType = async (fileUri: string, mimeType?: string): Promise<string> => {
-  if (mimeType && mimeType !== "application/pdf") {
-    return mimeType;
-  }
-  if (mimeTypeCache.has(fileUri)) {
-    return mimeTypeCache.get(fileUri)!;
-  }
-  const match = fileUri.match(/\/files\/([a-zA-Z0-9_\-]+)/);
-  if (match) {
-    try {
-      const fileMetadata = await ai.files.get({ name: `files/${match[1]}` });
-      if (fileMetadata && fileMetadata.mimeType) {
-        mimeTypeCache.set(fileUri, fileMetadata.mimeType);
-        return fileMetadata.mimeType;
-      }
-    } catch (e) {
-      console.error("Error fetching file metadata from Gemini:", e);
-    }
-  }
-  return mimeType || "application/pdf";
-};
-
-export const generateAnswer = async (message: string, fileUri: string, mimeType: string = "application/pdf", chatbotName?: string) => {
-  try {
-    const resolvedMime = await resolveMimeType(fileUri, mimeType);
     const result = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite-preview",
-      config: {
-        systemInstruction: buildSystemInstruction(chatbotName),
-      },
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              fileData: {
-                mimeType: resolvedMime,
-                fileUri: fileUri,
-              },
-            },
-            { text: message },
-          ],
-        },
-      ],
+      model: "gemini-2.5-flash",
+      config: { systemInstruction: buildSystemInstruction(chatbotName) },
+      contents: buildContextPrompt(message, context),
     });
-
-    const text = result.text || "";
-    const usageMetadata = result.usageMetadata;
-
     return {
-      text,
-      tokensUsed: usageMetadata?.totalTokenCount || 0
+      text: result.text || "",
+      tokensUsed: result.usageMetadata?.totalTokenCount || 0,
     };
   } catch (error) {
     console.error("Error generating answer:", error);
@@ -103,65 +52,19 @@ export const generateAnswer = async (message: string, fileUri: string, mimeType:
   }
 };
 
-// Simple chat without RAG for greetings and casual conversation
-export const generateSimpleChat = async (message: string, chatbotName?: string) => {
+export async function* generateAnswerStream(message: string, context: string[], chatbotName?: string) {
   try {
-    const result = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite-preview",
-      config: {
-        systemInstruction: buildSystemInstruction(chatbotName),
-      },
-      contents: message,
-    });
-    const text = result.text || "";
-    const usageMetadata = result.usageMetadata;
-
-    return {
-      text,
-      tokensUsed: usageMetadata?.totalTokenCount || 0
-    };
-  } catch (error) {
-    console.error("Error generating simple chat:", error);
-    throw error;
-  }
-};
-
-// Streaming version with RAG
-export async function* generateAnswerStream(message: string, fileUri: string, mimeType: string = "application/pdf", chatbotName?: string) {
-  try {
-    const resolvedMime = await resolveMimeType(fileUri, mimeType);
     const result = await ai.models.generateContentStream({
-      model: "gemini-3.1-flash-lite-preview",
-      config: {
-        systemInstruction: buildSystemInstruction(chatbotName),
-      },
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              fileData: {
-                mimeType: resolvedMime,
-                fileUri: fileUri,
-              },
-            },
-            { text: message },
-          ],
-        },
-      ],
+      model: "gemini-2.5-flash",
+      config: { systemInstruction: buildSystemInstruction(chatbotName) },
+      contents: buildContextPrompt(message, context),
     });
 
     let tokensUsed = 0;
     for await (const chunk of result) {
-      const text = chunk.text;
-      if (text) {
-        yield text;
-      }
-      if (chunk.usageMetadata) {
-        tokensUsed = chunk.usageMetadata.totalTokenCount || 0;
-      }
+      if (chunk.text) yield chunk.text;
+      if (chunk.usageMetadata) tokensUsed = chunk.usageMetadata.totalTokenCount || 0;
     }
-
     yield { tokensUsed } as any;
   } catch (error) {
     console.error("Error generating streaming answer:", error);
@@ -169,28 +72,36 @@ export async function* generateAnswerStream(message: string, fileUri: string, mi
   }
 }
 
-// Streaming version without RAG for simple messages
+export const generateSimpleChat = async (message: string, chatbotName?: string) => {
+  try {
+    const result = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      config: { systemInstruction: buildSystemInstruction(chatbotName) },
+      contents: message,
+    });
+    return {
+      text: result.text || "",
+      tokensUsed: result.usageMetadata?.totalTokenCount || 0,
+    };
+  } catch (error) {
+    console.error("Error generating simple chat:", error);
+    throw error;
+  }
+};
+
 export async function* generateSimpleChatStream(message: string, chatbotName?: string) {
   try {
     const result = await ai.models.generateContentStream({
-      model: "gemini-3.1-flash-lite-preview",
-      config: {
-        systemInstruction: buildSystemInstruction(chatbotName),
-      },
+      model: "gemini-2.5-flash",
+      config: { systemInstruction: buildSystemInstruction(chatbotName) },
       contents: message,
     });
 
     let tokensUsed = 0;
     for await (const chunk of result) {
-      const text = chunk.text;
-      if (text) {
-        yield text;
-      }
-      if (chunk.usageMetadata) {
-        tokensUsed = chunk.usageMetadata.totalTokenCount || 0;
-      }
+      if (chunk.text) yield chunk.text;
+      if (chunk.usageMetadata) tokensUsed = chunk.usageMetadata.totalTokenCount || 0;
     }
-
     yield { tokensUsed } as any;
   } catch (error) {
     console.error("Error generating streaming simple chat:", error);
@@ -198,7 +109,6 @@ export async function* generateSimpleChatStream(message: string, chatbotName?: s
   }
 }
 
-// Detect if message is a simple greeting/conversation that doesn't need RAG
 export const isSimpleMessage = (message: string): boolean => {
   const normalized = message.toLowerCase().trim();
   const simplePatterns = [
@@ -208,36 +118,32 @@ export const isSimpleMessage = (message: string): boolean => {
     /^(bye|goodbye|see you|farewell)[\s!.,]*$/i,
     /^(yes|no|ok|okay|sure|alright)[\s!.,]*$/i,
   ];
-
-  return simplePatterns.some(pattern => pattern.test(normalized));
+  return simplePatterns.some(p => p.test(normalized));
 };
 
-// Generate a conversation title from the first few messages
-export const generateConversationTitle = async (messages: Array<{ role: string; content: string }>): Promise<string> => {
-  try {
-    // Get first user message and first assistant response
-    const firstUserMessage = messages.find(m => m.role === 'user')?.content || '';
-    const firstAssistantMessage = messages.find(m => m.role === 'model')?.content || '';
+const ADJECTIVES = [
+  'amber', 'azure', 'bold', 'bright', 'calm', 'cool', 'crisp', 'dark',
+  'deep', 'dusk', 'eager', 'faint', 'fierce', 'fleet', 'frosted', 'golden',
+  'grand', 'grey', 'hollow', 'jade', 'keen', 'lunar', 'mellow', 'misty',
+  'noble', 'pale', 'quiet', 'rapid', 'scarlet', 'serene', 'shady', 'sharp',
+  'silent', 'silver', 'sleek', 'slim', 'solar', 'stern', 'still', 'stone',
+  'storm', 'subtle', 'swift', 'teal', 'warm', 'wild', 'winter', 'cobalt',
+];
 
-    const prompt = `Based on this conversation, generate a short, descriptive title (maximum 5 words). Only return the title, nothing else.
+const ANIMALS = [
+  'bear', 'bison', 'cobra', 'condor', 'crane', 'dingo', 'eagle', 'falcon',
+  'finch', 'fox', 'gecko', 'hawk', 'heron', 'ibis', 'jackal', 'jaguar',
+  'kite', 'koi', 'lemur', 'leopard', 'lion', 'loon', 'lynx', 'mink',
+  'moose', 'moth', 'newt', 'otter', 'owl', 'panda', 'panther', 'penguin',
+  'pike', 'puma', 'quail', 'raven', 'robin', 'seal', 'shark', 'shrew',
+  'skunk', 'sloth', 'snake', 'sparrow', 'stork', 'swift', 'tiger', 'toad',
+  'viper', 'vole', 'wasp', 'whale', 'wolf', 'wren', 'yak', 'zebra',
+];
 
-User: ${firstUserMessage.substring(0, 200)}
-Assistant: ${firstAssistantMessage.substring(0, 200)}
+function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
 
-Title:`;
-
-    const result = await ai.models.generateContent({
-      model: "gemini-3.1-flash-lite-preview",
-      contents: prompt,
-    });
-    const title = (result.text || "").trim();
-
-    // Clean up the title (remove quotes, etc.)
-    return title.replace(/^["']|["']$/g, '').substring(0, 60) || 'New Chat';
-  } catch (error) {
-    console.error("Error generating conversation title:", error);
-    // Fallback to first user message or default
-    const firstUserMessage = messages.find(m => m.role === 'user')?.content || '';
-    return firstUserMessage.substring(0, 50) || 'New Chat';
-  }
+export const generateConversationTitle = (): string => {
+  const adj = pick(ADJECTIVES);
+  const animal = pick(ANIMALS);
+  return `${adj[0].toUpperCase()}${adj.slice(1)} ${animal[0].toUpperCase()}${animal.slice(1)}`;
 };
