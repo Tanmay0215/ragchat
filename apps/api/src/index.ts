@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { db, ensureVectorExtension } from './db';
-import routes from './routes';
+import routes from './routers';
 import { auth } from './lib/auth';
 import { toNodeHandler } from 'better-auth/node';
 

@@ -13,6 +13,7 @@ import AnalyticsTab from '@/components/dashboard/AnalyticsTab';
 import SettingsTab from '@/components/dashboard/SettingsTab';
 import KnowledgeBaseTab from '@/components/dashboard/KnowledgeBaseTab';
 import { useInboxStore } from '@/components/dashboard/inboxStore';
+import Script from 'next/script';
 
 export default function Dashboard() {
     const router = useRouter();
@@ -22,6 +23,7 @@ export default function Dashboard() {
 
     // Pull store states and actions
     const {
+        chatbot,
         hasBot,
         loading,
         activeTab,
@@ -99,6 +101,24 @@ export default function Dashboard() {
                     <KnowledgeBaseTab />
                 )}
             </main>
+
+            {/* Injected Widget Playground */}
+            {hasBot && chatbot?.id && (
+                <>
+                    <Script id="ragchat-config" strategy="afterInteractive">
+                        {`
+                            window.ragchatConfig = {
+                                chatbotId: "${chatbot.id}",
+                                apiHost: "${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}"
+                            };
+                        `}
+                    </Script>
+                    <Script 
+                        src={`${process.env.NEXT_PUBLIC_WIDGET_URL || 'http://localhost:5173'}/widget.js`}
+                        strategy="lazyOnload"
+                    />
+                </>
+            )}
         </div>
     );
 }
