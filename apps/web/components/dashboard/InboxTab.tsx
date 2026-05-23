@@ -1,8 +1,8 @@
 "use client";
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { 
-    Inbox, Send, CheckCircle2, Trash2
+    Inbox, Send, CheckCircle2, Trash2, Star, Edit2, Check
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,6 +38,7 @@ export default function InboxTab() {
         handleToggleInboxMode,
         handleToggleInboxStatus,
         handleDeleteInboxConversation,
+        handleUpdateConversation,
         chatbot,
         session,
         fetchInboxConversations,
@@ -45,6 +46,8 @@ export default function InboxTab() {
     } = useInboxStore();
 
     const inboxMessagesEndRef = useRef<HTMLDivElement>(null);
+    const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
+    const [editTitleValue, setEditTitleValue] = useState('');
 
     // Initial and interval polling for conversations
     useEffect(() => {
@@ -70,9 +73,14 @@ export default function InboxTab() {
     }, [inboxMessages.length]);
     // Filter inbox conversations list based on status and mode filters
     const filteredInboxConversations = inboxConversations.filter(c => {
+        if (inboxFilter === 'bookmarked') return c.isBookmarked && (inboxModeFilter === 'all' || c.mode === inboxModeFilter);
         const matchesStatus = inboxFilter === 'all' || c.status === inboxFilter;
         const matchesMode = inboxModeFilter === 'all' || c.mode === inboxModeFilter;
         return matchesStatus && matchesMode;
+    }).sort((a, b) => {
+        if (a.isBookmarked && !b.isBookmarked) return -1;
+        if (!a.isBookmarked && b.isBookmarked) return 1;
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
 
     const activeInboxConversation = inboxConversations.find(c => c.id === inboxCurrentConvId);
@@ -93,7 +101,7 @@ export default function InboxTab() {
 
                 {/* Inbox Filters Bar */}
                 <div className="p-3 border-b bg-muted/20 flex flex-col gap-2 shrink-0">
-                    <div className="flex gap-1">
+                    <div className="flex gap-1 flex-wrap">
                         <Button 
                             variant={inboxFilter === 'open' ? 'secondary' : 'ghost'} 
                             size="sm" 
@@ -111,6 +119,14 @@ export default function InboxTab() {
                             Closed
                         </Button>
                         <Button 
+                            variant={inboxFilter === 'bookmarked' ? 'secondary' : 'ghost'} 
+                            size="sm" 
+                            onClick={() => setInboxFilter('bookmarked')}
+                            className="flex-1 text-[11px] h-7"
+                        >
+                            Starred
+                        </Button>
+                        <Button 
                             variant={inboxFilter === 'all' ? 'secondary' : 'ghost'} 
                             size="sm" 
                             onClick={() => setInboxFilter('all')}
@@ -119,7 +135,7 @@ export default function InboxTab() {
                             All
                         </Button>
                     </div>
-                    <div className="flex gap-1 items-center justify-between text-[10px] text-muted-foreground px-1">
+                    <div className="flex gap-1 items-center justify-between text-[10px] text-muted-foreground px-1 mt-1">
                         <span>Mode:</span>
                         <div className="flex gap-1">
                             <button onClick={() => setInboxModeFilter('all')} className={`px-1.5 py-0.5 rounded ${inboxModeFilter === 'all' ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 font-bold' : ''}`}>All</button>
@@ -141,15 +157,65 @@ export default function InboxTab() {
                             <div
                                 key={c.id}
                                 onClick={() => setInboxCurrentConvId(c.id)}
-                                className={`p-4 cursor-pointer transition-colors relative hover:bg-muted/30 ${
+                                className={`p-4 cursor-pointer transition-colors relative group hover:bg-muted/30 ${
                                     inboxCurrentConvId === c.id ? 'bg-indigo-50/30 dark:bg-indigo-950/10 border-l-2 border-indigo-500' : ''
                                 }`}
                             >
                                 <div className="flex items-start justify-between mb-1.5">
-                                    <h3 className="font-bold text-xs truncate max-w-[160px]">
-                                        {c.title || `Chat with Guest`}
-                                    </h3>
-                                    <span className="text-[10px] text-muted-foreground min-w-[50px] text-right font-medium">
+                                    {editingTitleId === c.id ? (
+                                        <div className="flex items-center gap-1 w-full mr-2" onClick={e => e.stopPropagation()}>
+                                            <Input
+                                                value={editTitleValue}
+                                                onChange={e => setEditTitleValue(e.target.value)}
+                                                onKeyDown={e => {
+                                                    if (e.key === 'Enter') {
+                                                        handleUpdateConversation(c.id, { title: editTitleValue });
+                                                        setEditingTitleId(null);
+                                                    } else if (e.key === 'Escape') {
+                                                        setEditingTitleId(null);
+                                                    }
+                                                }}
+                                                className="h-6 text-xs px-1"
+                                                autoFocus
+                                            />
+                                            <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                className="h-6 w-6 shrink-0" 
+                                                onClick={() => {
+                                                    handleUpdateConversation(c.id, { title: editTitleValue });
+                                                    setEditingTitleId(null);
+                                                }}
+                                            >
+                                                <Check size={12} className="text-emerald-500" />
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <h3 className="font-bold text-xs truncate max-w-[140px] flex items-center gap-1 group-hover:pr-6">
+                                            {c.title || `Chat with Guest`}
+                                            <Button 
+                                                variant="ghost" 
+                                                size="icon" 
+                                                className="h-4 w-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" 
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setEditTitleValue(c.title || '');
+                                                    setEditingTitleId(c.id);
+                                                }}
+                                            >
+                                                <Edit2 size={10} className="text-muted-foreground hover:text-foreground" />
+                                            </Button>
+                                        </h3>
+                                    )}
+                                    <span className="text-[10px] text-muted-foreground min-w-[50px] text-right font-medium flex items-center justify-end gap-1 shrink-0">
+                                        <Star 
+                                            size={12} 
+                                            className={`cursor-pointer ${c.isBookmarked ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground hover:text-yellow-400 opacity-0 group-hover:opacity-100'}`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleUpdateConversation(c.id, { isBookmarked: !c.isBookmarked });
+                                            }}
+                                        />
                                         {new Date(c.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     </span>
                                 </div>

@@ -90,6 +90,7 @@ export const chatbot = pgTable("Chatbot", {
 export const conversation = pgTable("Conversation", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   title: text("title"),
+  isBookmarked: boolean("isBookmarked").default(false).notNull(),
   createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
   chatbotId: text("chatbotId").notNull().references(() => chatbot.id, { onDelete: "cascade", onUpdate: "cascade" }),
@@ -178,6 +179,8 @@ export const document = pgTable("Document", {
   mimeType: text("mimeType").notNull(),
   status: text("status").default("processing").notNull(), // 'processing' | 'ready' | 'error'
   chunkCount: integer("chunkCount").default(0).notNull(),
+  isPublicArticle: boolean("isPublicArticle").default(false).notNull(),
+  content: text("content"),
   createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
 });

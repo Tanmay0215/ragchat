@@ -47,6 +47,7 @@ interface InboxState {
     // Onboarding Setup States
     setupName: string;
     setupFiles: File[];
+    setupLink: string;
     setupLoading: boolean;
 
     // Inbox States
@@ -55,7 +56,7 @@ interface InboxState {
     inboxMessages: any[];
     inboxInput: string;
     inboxSending: boolean;
-    inboxFilter: 'all' | 'open' | 'closed';
+    inboxFilter: 'all' | 'open' | 'closed' | 'bookmarked';
     inboxModeFilter: 'all' | 'ai' | 'human';
 
     // State Setters
@@ -83,11 +84,12 @@ interface InboxState {
     // Setup Setters
     setSetupName: (val: string) => void;
     setSetupFiles: (files: File[]) => void;
+    setSetupLink: (link: string) => void;
 
     // Inbox Setters
     setInboxCurrentConvId: (id: string | null) => void;
     setInboxInput: (val: string) => void;
-    setInboxFilter: (filter: 'all' | 'open' | 'closed') => void;
+    setInboxFilter: (filter: 'all' | 'open' | 'closed' | 'bookmarked') => void;
     setInboxModeFilter: (filter: 'all' | 'ai' | 'human') => void;
 
     // Core Dashboard & Setup Actions
@@ -101,6 +103,7 @@ interface InboxState {
     handleUpdateFile: () => Promise<void>;
     handleDeleteDocument: (docId: string) => Promise<void>;
     handleCopyEmbedCode: () => void;
+    handleAddLink: (link: string) => Promise<void>;
 
     // Organization Actions
     fetchOrgsData: () => Promise<void>;
@@ -116,6 +119,7 @@ interface InboxState {
     handleToggleInboxMode: (currentMode: 'ai' | 'human') => Promise<void>;
     handleToggleInboxStatus: (currentStatus: 'open' | 'closed') => Promise<void>;
     handleDeleteInboxConversation: (conversationId: string) => Promise<void>;
+    handleUpdateConversation: (id: string, updates: { title?: string; isBookmarked?: boolean }) => Promise<void>;
 }
 
 export const useInboxStore = create<InboxState>((set, get) => ({
@@ -162,6 +166,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     // Onboarding Setup States
     setupName: '',
     setupFiles: [],
+    setupLink: '',
     setupLoading: false,
 
     // Inbox States
@@ -198,6 +203,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     // Setup Setters
     setSetupName: (setupName) => set({ setupName }),
     setSetupFiles: (setupFiles) => set({ setupFiles }),
+    setSetupLink: (setupLink) => set({ setupLink }),
 
     // Inbox Setters
     setInboxCurrentConvId: (id) => set({ inboxCurrentConvId: id }),
@@ -281,9 +287,9 @@ export const useInboxStore = create<InboxState>((set, get) => ({
 
     handleSetupSubmit: async (e) => {
         if (e) e.preventDefault();
-        const { setupFiles, setupName } = get();
-        if (setupFiles.length === 0) {
-            toast.error("Please select at least one knowledge base file");
+        const { setupFiles, setupName, setupLink } = get();
+        if (setupFiles.length === 0 && !setupLink.trim()) {
+            toast.error("Please select at least one file or enter a link");
             return;
         }
         set({ setupLoading: true });
@@ -291,6 +297,9 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         const formData = new FormData();
         for (let i = 0; i < setupFiles.length; i++) {
             formData.append('files', setupFiles[i]);
+        }
+        if (setupLink.trim()) {
+            formData.append('link', setupLink.trim());
         }
         formData.append('name', setupName.trim() || 'My Support Assistant');
 
@@ -389,6 +398,36 @@ export const useInboxStore = create<InboxState>((set, get) => ({
             }
         } catch (e) {
             console.error(e);
+        } finally {
+            set({ uploading: false });
+        }
+    },
+    handleAddLink: async (link: string) => {
+        const { chatbot } = get();
+        if (!link || !chatbot?.id) return;
+        set({ uploading: true });
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}/link`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ url: link }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set({ chatbot: data.chatbot });
+                await get().fetchDocuments(chatbot.id);
+                toast.success("Link added to knowledge base successfully!");
+            } else {
+                const error = await res.json();
+                toast.error(error.error || "Failed to add link");
+            }
+        } catch (e) {
+            console.error(e);
+            toast.error("An error occurred while adding the link");
         } finally {
             set({ uploading: false });
         }
@@ -664,6 +703,29 @@ export const useInboxStore = create<InboxState>((set, get) => ({
             }
         } catch (e) {
             console.error(e);
+        }
+    },
+
+    handleUpdateConversation: async (id, updates) => {
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/conversations/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updates),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set((state) => ({
+                    inboxConversations: state.inboxConversations.map((c: any) => 
+                        c.id === id ? { ...c, ...data.conversation } : c
+                    )
+                }));
+            }
+        } catch (e) {
+            console.error(e);
+            toast.error("Failed to update conversation");
         }
     },
 

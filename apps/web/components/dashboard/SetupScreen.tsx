@@ -16,6 +16,8 @@ export default function SetupScreen() {
         setSetupName,
         setupFiles,
         setSetupFiles,
+        setupLink,
+        setSetupLink,
         setupLoading,
         handleSetupSubmit,
         handleSignOut
@@ -74,7 +76,6 @@ export default function SetupScreen() {
                                         multiple
                                         onChange={e => setSetupFiles(Array.from(e.target.files || []))} 
                                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
-                                        required
                                         disabled={setupLoading}
                                     />
                                     <div className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors ${
@@ -103,6 +104,21 @@ export default function SetupScreen() {
                                         )}
                                     </div>
                                 </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="setup-link" className="text-xs font-bold text-muted-foreground uppercase tracking-wide">
+                                    Or Add a Website Link
+                                </Label>
+                                <Input 
+                                    id="setup-link"
+                                    type="url" 
+                                    value={setupLink} 
+                                    onChange={e => setSetupLink(e.target.value)} 
+                                    placeholder="https://example.com/about"
+                                    className="text-xs"
+                                    disabled={setupLoading}
+                                />
                             </div>
 
                             <Button 

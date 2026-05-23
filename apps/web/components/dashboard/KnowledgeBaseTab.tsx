@@ -24,6 +24,7 @@ export default function KnowledgeBaseTab() {
         setFiles,
         uploading,
         handleUpdateFile,
+        handleAddLink,
         documents,
         handleDeleteDocument,
         fetchDocuments
@@ -31,6 +32,7 @@ export default function KnowledgeBaseTab() {
     const [searchTerm, setSearchTerm] = useState('');
     const [refreshing, setRefreshing] = useState(false);
     const [dragActive, setDragActive] = useState(false);
+    const [linkInput, setLinkInput] = useState('');
 
     useEffect(() => {
         if (!chatbot?.id) return;
@@ -299,17 +301,41 @@ export default function KnowledgeBaseTab() {
                                 )}
 
                                 {/* Action submit */}
-                                <Button 
-                                    onClick={handleUpdateFile} 
-                                    disabled={uploading || files.length === 0} 
-                                    className="w-full text-xs font-semibold mt-2"
-                                >
-                                    {uploading ? (
-                                        <><Loader2 size={14} className="mr-2 animate-spin" /> Ingesting Files...</>
-                                    ) : (
-                                        `Upload & Ingest ${files.length > 0 ? `(${files.length})` : ''}`
-                                    )}
-                                </Button>
+                                {files.length > 0 ? (
+                                    <Button 
+                                        onClick={handleUpdateFile} 
+                                        disabled={uploading || files.length === 0} 
+                                        className="w-full text-xs font-semibold mt-2"
+                                    >
+                                        {uploading ? (
+                                            <><Loader2 size={14} className="mr-2 animate-spin" /> Ingesting Files...</>
+                                        ) : (
+                                            `Upload & Ingest (${files.length})`
+                                        )}
+                                    </Button>
+                                ) : (
+                                    <div className="pt-2 mt-4 border-t border-dashed border-muted">
+                                        <Label className="text-xs font-semibold mb-2 block text-muted-foreground">Or add a link</Label>
+                                        <div className="flex gap-2">
+                                            <Input
+                                                placeholder="https://example.com/article"
+                                                value={linkInput}
+                                                onChange={(e) => setLinkInput(e.target.value)}
+                                                className="h-9 text-xs flex-1"
+                                                disabled={uploading}
+                                            />
+                                            <Button 
+                                                onClick={() => {
+                                                    handleAddLink(linkInput).then(() => setLinkInput(''));
+                                                }}
+                                                disabled={!linkInput || uploading}
+                                                className="h-9 text-xs font-semibold px-4"
+                                            >
+                                                {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Fetch"}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
                             </CardContent>
                         </Card>
 

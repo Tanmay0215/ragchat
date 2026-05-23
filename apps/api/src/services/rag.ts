@@ -4,6 +4,7 @@ import * as schema from '../db/schema';
 import { eq, sql } from 'drizzle-orm';
 import fs from 'fs';
 import dotenv from 'dotenv';
+import * as cheerio from 'cheerio';
 
 dotenv.config();
 
@@ -91,7 +92,75 @@ export async function processDocument(
     }
 
     await db.update(schema.document)
-      .set({ status: 'ready', chunkCount: chunks.length, updatedAt: new Date() })
+      .set({ 
+        status: 'ready', 
+        chunkCount: chunks.length, 
+        content: rawText,
+        updatedAt: new Date() 
+      })
+      .where(eq(schema.document.id, doc.id));
+
+    return doc.id;
+  } catch (error) {
+    await db.update(schema.document)
+      .set({ status: 'error', updatedAt: new Date() })
+      .where(eq(schema.document.id, doc.id));
+    throw error;
+  }
+}
+
+export async function processLink(
+  chatbotId: string,
+  url: string
+): Promise<string> {
+  const [doc] = await db.insert(schema.document).values({
+    chatbotId,
+    name: url,
+    mimeType: 'text/html',
+    status: 'processing',
+  }).returning();
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch URL: ${response.statusText}`);
+    }
+    const html = await response.text();
+    const $ = cheerio.load(html);
+
+    // Remove script and style elements
+    $('script, style, noscript, iframe, img, svg, video, audio').remove();
+
+    const title = $('title').text().trim();
+    const rawText = $('body').text();
+
+    if (!rawText || rawText.trim().length === 0) {
+      throw new Error('No text could be extracted from the URL');
+    }
+
+    const chunks = chunkText(rawText);
+    const embeddings = await embedBatch(chunks);
+
+    const chunkValues = chunks.map((content, i) => ({
+      documentId: doc.id,
+      chatbotId,
+      content,
+      chunkIndex: i,
+      embedding: embeddings[i] ?? [],
+    }));
+
+    for (let i = 0; i < chunkValues.length; i += 100) {
+      await db.insert(schema.documentChunk).values(chunkValues.slice(i, i + 100));
+    }
+
+    await db.update(schema.document)
+      .set({ 
+        name: title || url,
+        status: 'ready', 
+        chunkCount: chunks.length, 
+        content: rawText,
+        updatedAt: new Date() 
+      })
       .where(eq(schema.document.id, doc.id));
 
     return doc.id;

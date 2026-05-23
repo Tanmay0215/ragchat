@@ -1,7 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import { generateAnswerStream, generateSimpleChatStream, isSimpleMessage, generateConversationTitle } from './services/gemini';
-import { processDocument, retrieveContext } from './services/rag';
+import { processDocument, retrieveContext, processLink } from './services/rag';
 import { db } from './db';
 import * as schema from './db/schema';
 import { eq, desc, asc, and, sql } from 'drizzle-orm';
@@ -176,6 +176,52 @@ router.put('/chatbots/:id/file', requireAuth, upload.any(), async (req: AuthRequ
     }
 });
 
+// Add a link to chatbot
+router.post('/chatbots/:id/link', requireAuth, express.json(), async (req: AuthRequest, res: any) => {
+    try {
+        if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+        
+        const { id } = req.params;
+        const { url } = req.body;
+
+        if (!url) {
+            return res.status(400).json({ error: 'No URL provided' });
+        }
+
+        const chatbot = await db.query.chatbot.findFirst({ where: eq(schema.chatbot.id, id as string) });
+        if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
+        
+        // Verify permissions
+        let hasAccess = chatbot.userId === req.user.id;
+        if (!hasAccess && chatbot.organizationId) {
+            const membership = await db.query.organizationMember.findFirst({
+                where: and(
+                    eq(schema.organizationMember.organizationId, chatbot.organizationId),
+                    eq(schema.organizationMember.userId, req.user.id)
+                )
+            });
+            if (membership && (membership.role === 'owner' || membership.role === 'admin')) {
+                hasAccess = true;
+            }
+        }
+
+        if (!hasAccess) return res.status(403).json({ error: 'Forbidden' });
+
+        // Process link through RAG pipeline
+        await processLink(chatbot.id, url);
+
+        const updatedChatbot = await db.query.chatbot.findFirst({
+            where: eq(schema.chatbot.id, id as string),
+            with: { organization: true }
+        });
+
+        res.json({ success: true, chatbot: updatedChatbot });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Failed to process link' });
+    }
+});
+
 // Get all documents for a chatbot
 router.get('/chatbots/:id/documents', requireAuth, async (req: AuthRequest, res: any) => {
     try {
@@ -252,6 +298,47 @@ router.delete('/chatbots/:id/documents/:docId', requireAuth, async (req: AuthReq
     }
 });
 
+// Toggle a specific document's public article state
+router.put('/chatbots/:id/documents/:docId/public', requireAuth, async (req: AuthRequest, res: any) => {
+    try {
+        if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+        const { id, docId } = req.params;
+        const { isPublicArticle } = req.body;
+
+        const chatbot = await db.query.chatbot.findFirst({ where: eq(schema.chatbot.id, id as string) });
+        if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
+
+        // Verify permissions
+        let hasAccess = chatbot.userId === req.user.id;
+        if (!hasAccess && chatbot.organizationId) {
+            const membership = await db.query.organizationMember.findFirst({
+                where: and(
+                    eq(schema.organizationMember.organizationId, chatbot.organizationId),
+                    eq(schema.organizationMember.userId, req.user.id)
+                )
+            });
+            if (membership && (membership.role === 'owner' || membership.role === 'admin')) {
+                hasAccess = true;
+            }
+        }
+        if (!hasAccess) return res.status(403).json({ error: 'Forbidden' });
+
+        await db.update(schema.document)
+            .set({ isPublicArticle: !!isPublicArticle, updatedAt: new Date() })
+            .where(
+                and(
+                    eq(schema.document.id, docId as string),
+                    eq(schema.document.chatbotId, id as string)
+                )
+            );
+
+        res.json({ success: true });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Failed to update document public state' });
+    }
+});
+
 // Delete chatbot
 router.delete('/chatbots/:id', requireAuth, async (req: AuthRequest, res: any) => {
     try {
@@ -297,11 +384,11 @@ router.post('/upload', requireAuth, upload.any(), async (req: AuthRequest, res: 
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
     
-    const { name, organizationId } = req.body; 
+    const { name, organizationId, link } = req.body; 
     const files = req.files as Express.Multer.File[];
 
-    if (!files || files.length === 0) {
-      return res.status(400).json({ error: 'No file uploaded' });
+    if ((!files || files.length === 0) && !link) {
+      return res.status(400).json({ error: 'No file or link provided' });
     }
 
     // If providing organizationId, verify user is in that organization
@@ -325,15 +412,22 @@ router.post('/upload', requireAuth, upload.any(), async (req: AuthRequest, res: 
     }).returning();
 
     // 2. Process files through RAG pipeline (parse → chunk → embed → store)
-    for (const file of files) {
-      await processDocument(newChatbot.id, file.path, file.mimetype, file.originalname || file.filename);
-      
-      // Cleanup local file
-      try {
-        fs.unlinkSync(file.path);
-      } catch (e) {
-        console.error("Error deleting file", e);
+    if (files && files.length > 0) {
+      for (const file of files) {
+        await processDocument(newChatbot.id, file.path, file.mimetype, file.originalname || file.filename);
+        
+        // Cleanup local file
+        try {
+          fs.unlinkSync(file.path);
+        } catch (e) {
+          console.error("Error deleting file", e);
+        }
       }
+    }
+
+    // 3. Process link if provided
+    if (link) {
+      await processLink(newChatbot.id, link);
     }
 
     const chatbot = await db.query.chatbot.findFirst({
@@ -854,6 +948,93 @@ router.get('/public/conversations/:id/messages', async (req: any, res: any) => {
   }
 });
 
+// Public endpoint to get search-matching public articles for a widget
+router.get('/public/chatbots/:widgetId/articles', async (req: any, res: any) => {
+  try {
+    const { widgetId } = req.params;
+    const { search } = req.query;
+
+    const chatbot = await db.query.chatbot.findFirst({
+      where: eq(schema.chatbot.id, widgetId as string),
+    });
+
+    if (!chatbot) {
+      return res.status(404).json({ error: 'Chatbot not found' });
+    }
+
+    const whereClause = and(
+      eq(schema.document.chatbotId, widgetId as string),
+      eq(schema.document.isPublicArticle, true),
+      eq(schema.document.status, 'ready')
+    );
+
+    let docs = await db.query.document.findMany({
+      where: whereClause,
+      orderBy: [desc(schema.document.createdAt)],
+    });
+
+    if (search && (search as string).trim()) {
+      const query = (search as string).toLowerCase();
+      docs = docs.filter(d => 
+        d.name.toLowerCase().includes(query) || 
+        (d.content && d.content.toLowerCase().includes(query))
+      );
+    }
+
+    res.json({
+      success: true,
+      articles: docs.map(d => ({
+        id: d.id,
+        name: d.name,
+        createdAt: d.createdAt,
+        chunkCount: d.chunkCount
+      }))
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to fetch public articles' });
+  }
+});
+
+// Public endpoint to get a single public article's markdown content
+router.get('/public/articles/:articleId', async (req: any, res: any) => {
+  try {
+    const { articleId } = req.params;
+
+    const doc = await db.query.document.findFirst({
+      where: eq(schema.document.id, articleId as string),
+      with: {
+        chunks: {
+          orderBy: [asc(schema.documentChunk.chunkIndex)]
+        }
+      }
+    });
+
+    if (!doc || !doc.isPublicArticle || doc.status !== 'ready') {
+      return res.status(404).json({ error: 'Article not found' });
+    }
+
+    // Fallback: If content field is empty, reconstruct from chunks
+    let content = doc.content;
+    if (!content && doc.chunks) {
+      content = doc.chunks.map(c => c.content).join('\n\n');
+    }
+
+    res.json({
+      success: true,
+      article: {
+        id: doc.id,
+        name: doc.name,
+        content: content || 'No content available.',
+        createdAt: doc.createdAt
+      }
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to fetch public article body' });
+  }
+});
+
 // Public endpoint to request a human operator in the widget
 router.post('/public/conversations/:id/request-human', async (req: any, res: any) => {
   try {
@@ -1088,6 +1269,48 @@ router.put('/chatbots/:id/organization', requireAuth, async (req: AuthRequest, r
 /* ==========================================================================
    LIVE AGENT INBOX WORKSPACE ENDPOINTS (Real-time Manual Chat Operator Panel)
    ========================================================================= */
+
+// Update conversation (title, isBookmarked)
+router.patch('/conversations/:id', requireAuth, express.json(), async (req: AuthRequest, res: any) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+    const id = req.params.id as string;
+    const { title, isBookmarked } = req.body;
+
+    const conversation = await db.query.conversation.findFirst({
+      where: eq(schema.conversation.id, id),
+      with: { chatbot: true }
+    });
+
+    if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
+
+    let hasAccess = conversation.chatbot.userId === req.user.id;
+    if (!hasAccess && conversation.chatbot.organizationId) {
+      const membership = await db.query.organizationMember.findFirst({
+        where: and(
+          eq(schema.organizationMember.organizationId, conversation.chatbot.organizationId),
+          eq(schema.organizationMember.userId, req.user.id)
+        )
+      });
+      if (membership) hasAccess = true;
+    }
+    if (!hasAccess) return res.status(403).json({ error: 'Forbidden' });
+
+    const updates: any = { updatedAt: new Date() };
+    if (title !== undefined) updates.title = title;
+    if (isBookmarked !== undefined) updates.isBookmarked = isBookmarked;
+
+    const [updatedConversation] = await db.update(schema.conversation)
+      .set(updates)
+      .where(eq(schema.conversation.id, id))
+      .returning();
+
+    res.json({ success: true, conversation: updatedConversation });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to update conversation' });
+  }
+});
 
 // Assign conversation to agent (or unassign)
 router.put('/conversations/:id/assign', requireAuth, async (req: AuthRequest, res: any) => {

@@ -1,0 +1,1 @@
+ALTER TABLE "Conversation" ADD COLUMN "isBookmarked" boolean DEFAULT false NOT NULL;

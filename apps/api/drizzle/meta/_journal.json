@@ -15,6 +15,20 @@
       "when": 1779443826146,
       "tag": "0001_lyrical_marrow",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1779517623377,
+      "tag": "0002_faulty_master_chief",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1779522387993,
+      "tag": "0003_neat_jasper_sitwell",
+      "breakpoints": true
     }
   ]
 }
