@@ -18,11 +18,33 @@ GET /chatbots/:chatbotId/documents
       "name": "faq.pdf",
       "mimeType": "application/pdf",
       "status": "ready",
+      "isPublicArticle": false,
       "chunkCount": 42,
       "createdAt": "...",
       "updatedAt": "..."
     }
   ]
+}
+```
+
+## Update document public status
+```http
+PUT /chatbots/:chatbotId/documents/:documentId/public
+```
+
+Set a document to be accessible as a public article in the widget.
+
+**Request Body**
+```json
+{
+  "isPublicArticle": true
+}
+```
+
+**Response**
+```json
+{
+  "success": true
 }
 ```
 

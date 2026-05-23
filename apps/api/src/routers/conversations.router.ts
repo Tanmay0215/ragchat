@@ -11,7 +11,7 @@ const router = express.Router();
 
 router.get('/:id/messages', requireAuth, getConversationMessages);
 router.delete('/:id', requireAuth, deleteConversation);
-router.patch('/:id', requireAuth, express.json(), updateConversation);
+router.patch('/:id', requireAuth, updateConversation);
 router.put('/:id/assign', requireAuth, assignConversation);
 router.put('/:id/mode', requireAuth, updateConversationMode);
 router.put('/:id/status', requireAuth, updateConversationStatus);

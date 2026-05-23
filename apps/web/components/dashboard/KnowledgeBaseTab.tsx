@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
     Database, FileText, Trash2, Loader2, UploadCloud, Search, 
-    RefreshCw, HardDrive, Cpu, AlertCircle, CheckCircle2, ShieldAlert
+    RefreshCw, HardDrive, Cpu, AlertCircle, CheckCircle2, ShieldAlert,
+    Globe, Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -27,6 +28,7 @@ export default function KnowledgeBaseTab() {
         handleAddLink,
         documents,
         handleDeleteDocument,
+        handleUpdateDocumentPublicStatus,
         fetchDocuments
     } = useInboxStore();
     const [searchTerm, setSearchTerm] = useState('');
@@ -358,7 +360,7 @@ export default function KnowledgeBaseTab() {
                             <CardHeader className="pb-3">
                                 <CardTitle className="text-sm font-bold">Document Directory</CardTitle>
                                 <CardDescription className="text-xs">
-                                    Browse, filter, and purge files that are live inside the assistant's retrieval scope.
+                                    Browse, filter, and purge files that are live inside the assistant&apos;s retrieval scope.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
@@ -414,6 +416,25 @@ export default function KnowledgeBaseTab() {
                                                             <AlertCircle size={8} /> Error
                                                         </span>
                                                     )}
+
+                                                    {/* Public/Internal Toggle */}
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={() => handleUpdateDocumentPublicStatus(doc.id, !doc.isPublicArticle)}
+                                                        className={`h-8 px-2 text-[10px] font-medium transition-colors ${
+                                                            doc.isPublicArticle 
+                                                                ? 'text-blue-600 hover:text-blue-700 bg-blue-50 hover:bg-blue-100 dark:text-blue-400 dark:bg-blue-950/30 dark:hover:bg-blue-900/50' 
+                                                                : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800'
+                                                        }`}
+                                                    >
+                                                        {doc.isPublicArticle ? (
+                                                            <><Globe size={12} className="mr-1.5" /> Public Article</>
+                                                        ) : (
+                                                            <><Lock size={12} className="mr-1.5" /> Internal Only</>
+                                                        )}
+                                                    </Button>
 
                                                     {/* Purge Alert Dialog Action */}
                                                     <AlertDialog>

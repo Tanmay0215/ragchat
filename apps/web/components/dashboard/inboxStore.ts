@@ -120,6 +120,8 @@ interface InboxState {
     handleToggleInboxStatus: (currentStatus: 'open' | 'closed') => Promise<void>;
     handleDeleteInboxConversation: (conversationId: string) => Promise<void>;
     handleUpdateConversation: (id: string, updates: { title?: string; isBookmarked?: boolean }) => Promise<void>;
+    // Document Actions
+    handleUpdateDocumentPublicStatus: (docId: string, isPublicArticle: boolean) => Promise<void>;
 }
 
 export const useInboxStore = create<InboxState>((set, get) => ({
@@ -451,6 +453,32 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         } catch (e) {
             console.error("Error deleting document:", e);
             toast.error('Failed to delete document');
+        }
+    },
+
+    handleUpdateDocumentPublicStatus: async (docId: string, isPublicArticle: boolean) => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}/documents/${docId}/public`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ isPublicArticle }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                toast.success(`Document marked as ${isPublicArticle ? 'public' : 'internal'}`);
+                await get().fetchDocuments(chatbot.id);
+            } else {
+                const data = await res.json();
+                toast.error(data.error || 'Failed to update document status');
+            }
+        } catch (e) {
+            console.error("Error updating document public status:", e);
+            toast.error('Failed to update document status');
         }
     },
 

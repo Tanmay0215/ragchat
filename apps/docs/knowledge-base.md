@@ -37,6 +37,14 @@ Open the **Knowledge Base** tab in the dashboard. Click **Upload Document** and 
 
 Only `ready` documents are searched during retrieval. If a document shows `error`, delete it and re-upload.
 
+## Public Articles vs Internal Knowledge
+
+By default, uploaded documents are considered internal knowledge base context—meaning they are only accessed via vector retrieval when the AI formulates answers.
+
+You can also mark specific documents as **Public Articles**. Public articles appear in the Chatbot Widget's "Articles" tab. This lets end users directly browse, read, and search through your knowledge material manually without necessarily asking the AI. 
+
+To toggle the public status of a document, click the **Internal Only / Public Article** button next to a document in the Knowledge Base directory.
+
 ## Deleting a document
 
 In the **Knowledge Base** tab, click the delete icon next to any document. This removes the `Document` record and all associated `DocumentChunk` rows (including their embeddings). The chatbot will immediately stop using that document's content.
