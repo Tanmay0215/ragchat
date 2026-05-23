@@ -8,15 +8,11 @@ This tutorial walks you from zero to a live AI chatbot embedded on a web page. I
 - A PDF, TXT, or Markdown document you want the chatbot to answer questions about
 - A web page you can edit (even a plain `index.html` works)
 
----
-
 ## Step 1 — Create an account
 
 Go to `/signup` and register with an email address and password. No credit card is required.
 
 After signup you are redirected to the dashboard.
-
----
 
 ## Step 2 — Create your first chatbot
 
@@ -37,8 +33,6 @@ Click **Activate Support Bot**. RAGChat will:
 
 When the spinner stops you land on the chatbot dashboard.
 
----
-
 ## Step 3 — Embed on your site
 
 Open the **Settings** tab. Under **Integrate Snippet Embed**, click **Copy**.
@@ -58,8 +52,6 @@ Paste the two-script snippet into any HTML page before the closing `</body>` tag
 Reload the page. A chat bubble appears in the bottom-right corner. Click it and ask a question from your document.
 
 > **That's it.** The widget streams answers from Gemini, grounded in the exact text from your document. No hallucinations about content outside the file.
-
----
 
 ## What's next
 

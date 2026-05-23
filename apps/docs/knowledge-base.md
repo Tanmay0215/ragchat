@@ -2,8 +2,6 @@
 
 A chatbot's knowledge base is the set of documents it uses to answer questions. This guide covers uploading, managing, and deleting documents, as well as configuring chatbot settings that affect the widget experience.
 
----
-
 ## Supported file types
 
 | Extension | MIME type | Notes |
@@ -13,8 +11,6 @@ A chatbot's knowledge base is the set of documents it uses to answer questions. 
 | `.md` | `text/markdown` | Read as UTF-8 |
 
 Maximum file size: **10 MB per file**. Multiple files can be uploaded at once.
-
----
 
 ## Uploading documents
 
@@ -31,8 +27,6 @@ Open the **Knowledge Base** tab in the dashboard. Click **Upload Document** and 
 3. **Embed** — Generate a 768-dimensional embedding for each chunk using Gemini `gemini-embedding-2`. Embeddings are generated in parallel batches of 5 to respect rate limits.
 4. **Store** — Insert chunk embeddings into the `DocumentChunk` table in Neon PostgreSQL. A `Document` record tracks the file's status (`processing` → `ready` or `error`) and chunk count.
 
----
-
 ## Document statuses
 
 | Status | Meaning |
@@ -42,8 +36,6 @@ Open the **Knowledge Base** tab in the dashboard. Click **Upload Document** and 
 | `error` | Processing failed (e.g., empty file, parse error) |
 
 Only `ready` documents are searched during retrieval. If a document shows `error`, delete it and re-upload.
-
----
 
 ## Deleting a document
 
@@ -57,8 +49,6 @@ DELETE /api/chatbots/:chatbotId/documents/:documentId
 
 Authorization: the authenticated user must be the chatbot owner or an organization admin.
 
----
-
 ## How retrieval works
 
 When a user sends a message the system checks whether it is a "simple" message (short greeting, thank you, etc.). If it is not simple:
@@ -69,8 +59,6 @@ When a user sends a message the system checks whether it is a "simple" message (
 4. The retrieved chunks are passed as context to Gemini, which generates a streaming answer grounded in that context.
 
 Simple messages (greetings, one-word questions) skip retrieval and are answered directly by Gemini to avoid unnecessary latency.
-
----
 
 ## Chatbot settings
 

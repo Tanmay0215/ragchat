@@ -13,9 +13,8 @@ export default defineConfig({
     siteTitle: 'RAGChat',
 
     nav: [
-      { text: 'Guide', link: '/getting-started', activeMatch: '/getting-started|/embedding|/knowledge-base|/organizations|/inbox' },
-      { text: 'API Reference', link: '/api-reference' },
-      { text: 'Architecture', link: '/architecture' },
+      { text: 'Guide', link: '/getting-started', activeMatch: '/getting-started|/embedding|/knowledge-base|/organizations|/inbox|/playground' },
+      { text: 'API Reference', link: '/api-reference/' },
       { text: 'App', link: 'http://localhost:3000', target: '_blank' },
     ],
 
@@ -31,15 +30,22 @@ export default defineConfig({
         items: [
           { text: 'Embedding the Widget', link: '/embedding' },
           { text: 'Knowledge Base', link: '/knowledge-base' },
+          { text: 'Playground', link: '/playground' },
           { text: 'Organizations & Teams', link: '/organizations' },
           { text: 'Live Agent Inbox', link: '/inbox' },
         ],
       },
       {
-        text: 'Reference',
+        text: 'API Reference',
         items: [
-          { text: 'API Reference', link: '/api-reference' },
-          { text: 'Architecture', link: '/architecture' },
+          { text: 'Overview', link: '/api-reference/' },
+          { text: 'Authentication', link: '/api-reference/authentication' },
+          { text: 'Chatbots', link: '/api-reference/chatbots' },
+          { text: 'Documents', link: '/api-reference/documents' },
+          { text: 'Conversations', link: '/api-reference/conversations' },
+          { text: 'Chat (Public)', link: '/api-reference/chat' },
+          { text: 'Analytics', link: '/api-reference/analytics' },
+          { text: 'Organizations', link: '/api-reference/organizations' },
         ],
       },
     ],

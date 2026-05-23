@@ -2,8 +2,6 @@
 
 Organizations let multiple users share access to a chatbot. A typical setup is one organization per company, with the chatbot owner as the `owner` and support agents as `agent` members.
 
----
-
 ## Roles
 
 | Role | Permissions |
@@ -13,8 +11,6 @@ Organizations let multiple users share access to a chatbot. A typical setup is o
 | `agent` | View conversations, send agent messages, assign conversations |
 
 The user who creates an organization is automatically assigned the `owner` role.
-
----
 
 ## Creating an organization
 
@@ -35,8 +31,6 @@ Content-Type: application/json
 
 Response includes the organization object with `inviteCode`.
 
----
-
 ## Joining an organization
 
 1. Open the **Organization** tab.
@@ -54,8 +48,6 @@ Content-Type: application/json
 { "inviteCode": "A3B9KZ" }
 ```
 
----
-
 ## Viewing members
 
 The **Organization** tab lists all members with their names, email addresses, and roles.
@@ -67,8 +59,6 @@ GET /api/organizations/:organizationId/members
 ```
 
 Only organization members can fetch the member list.
-
----
 
 ## Linking a chatbot to an organization
 
@@ -91,8 +81,6 @@ Content-Type: application/json
 ```
 
 Only the chatbot's creator (the `userId` owner) can link or unlink an organization.
-
----
 
 ## Creating a chatbot scoped to an organization
 

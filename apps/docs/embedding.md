@@ -2,8 +2,6 @@
 
 The RAGChat widget is a self-contained Preact application compiled to a single JavaScript file. It renders inside a Shadow DOM so its styles never conflict with your host page.
 
----
-
 ## Snippet format
 
 ```html
@@ -26,16 +24,12 @@ Both scripts must be present. The config object must be on `window.ragchatConfig
 | `apiHost` | `string` | Yes | Base URL of the RAGChat API, without a trailing slash |
 | `welcomeMessage` | `string` | No | Overrides the welcome message set in the dashboard (dashboard value is preferred when available) |
 
----
-
 ## How the widget works
 
 1. On load, the widget fetches `GET /api/public/chatbots/:chatbotId` to retrieve the chatbot name, welcome message, and suggested questions.
 2. It checks `localStorage` for a saved conversation ID (`ragchat_conv_<chatbotId>`). If one exists, it loads the full message history.
 3. When the user sends a message, the widget posts to `POST /api/chat/:chatbotId` and reads the response as a Server-Sent Events stream, appending each `chunk` token to the message bubble in real time.
 4. While the chat window is open, the widget polls `GET /api/public/conversations/:id/messages` every 2.5 seconds to pick up replies sent by a live agent.
-
----
 
 ## localStorage keys
 
@@ -50,13 +44,9 @@ The widget persists conversation state in `localStorage` so sessions survive pag
 
 To programmatically clear a user's session (e.g., on logout), remove all four keys for the relevant `chatbotId`.
 
----
-
 ## Shadow DOM isolation
 
 The widget container is a `div` with `position: fixed; bottom: 0; right: 0; z-index: 99999` appended to `<body>`. A Shadow DOM is attached to this container, so all widget CSS is scoped and will not leak into or be overridden by your page styles.
-
----
 
 ## Conversation modes
 
@@ -69,13 +59,9 @@ The widget displays a visual indicator of the current conversation mode:
 
 Users can trigger human handoff by clicking **Talk to a human** or by typing a keyword such as "human", "agent", "support", "live chat", or "speak to someone".
 
----
-
 ## Resetting a conversation
 
 A reset button (circular arrow icon) appears in the widget header once a conversation exists. Clicking it clears all four `localStorage` keys and resets the widget to its initial state. Conversation history on the server is not deleted.
-
----
 
 ## Developing locally
 

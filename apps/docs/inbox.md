@@ -2,8 +2,6 @@
 
 The inbox lets human agents view conversations, take over from the AI, send replies, and close threads. It works alongside the AI — the same conversation can start with the AI and be handed off to a person without any interruption to the user.
 
----
-
 ## Conversation model
 
 Every chat session is a **conversation**. Conversations have two independent state fields:
@@ -14,8 +12,6 @@ Every chat session is a **conversation**. Conversations have two independent sta
 | `status` | `open` / `closed` | `open` |
 
 `mode` controls who answers new messages. `status` tracks whether the thread is resolved.
-
----
 
 ## How human handoff works
 
@@ -41,8 +37,6 @@ If the user types a message containing words like "human", "agent", "operator", 
 
 An agent can force `mode` to `human` from the dashboard by clicking **Switch to Human Mode** in the conversation view, or by assigning the conversation to themselves (assignment automatically sets `mode = 'human'`).
 
----
-
 ## Sending an agent reply
 
 To reply as an agent, open the conversation in the **Inbox** tab, type in the reply box, and press **Send**. This calls:
@@ -60,8 +54,6 @@ Sending an agent message automatically:
 - Sets `mode` to `human`
 - Sets `status` to `open`
 - Assigns the conversation to the replying agent (if not already assigned)
-
----
 
 ## Assigning a conversation
 
@@ -82,8 +74,6 @@ To unassign:
 
 Assignment also sets `mode = 'human'` automatically.
 
----
-
 ## Switching mode back to AI
 
 If the issue is resolved and you want the AI to resume answering:
@@ -97,8 +87,6 @@ Content-Type: application/json
 
 The widget's mode badge updates on the next poll.
 
----
-
 ## Closing a conversation
 
 ```
@@ -109,8 +97,6 @@ Content-Type: application/json
 ```
 
 In the widget, a `closed` conversation shows a notice: *"This conversation was marked as closed. Send a message to re-open."* The input field is still active — sending any message does not automatically reopen the conversation server-side, but agents can set `status` back to `open` manually.
-
----
 
 ## Filtering and viewing conversations
 
@@ -123,8 +109,6 @@ The **Inbox** tab in the dashboard lists all conversations for the selected chat
 - Assigned agent (if any)
 
 Click a conversation to open the full message thread in the right panel.
-
----
 
 ## Playground tab
 
