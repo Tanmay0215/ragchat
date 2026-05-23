@@ -12,10 +12,15 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
 async function parseDocument(filePath: string, mimeType: string): Promise<string> {
   if (mimeType === 'application/pdf' || filePath.toLowerCase().endsWith('.pdf')) {
-    const pdfParse = require('pdf-parse');
+    const { PDFParse } = require('pdf-parse');
     const buffer = fs.readFileSync(filePath);
-    const data = await pdfParse(buffer);
-    return data.text as string;
+    const parser = new PDFParse({ data: buffer });
+    try {
+      const data = await parser.getText();
+      return data.text as string;
+    } finally {
+      await parser.destroy();
+    }
   }
   return fs.readFileSync(filePath, 'utf-8');
 }
