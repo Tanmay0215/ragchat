@@ -1,29 +1,33 @@
 "use client";
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-interface AnalyticsTabProps {
-    analytics: {
-        tokenUsageData: Array<{ time: string; value: number }>;
-        totalTokens: number;
-        totalMessages: number;
-        totalConversations: number;
-        userMessages: number;
-        modelMessages: number;
-        avgTokensPerMessage: number;
-        avgMessagesPerConversation: number;
-        lastActivity: string | null;
-        messageCount: number;
-    };
-    loadingAnalytics: boolean;
-}
+import { useInboxStore } from './inboxStore';
 
-export default function AnalyticsTab({
-    analytics,
-    loadingAnalytics
-}: AnalyticsTabProps) {
+export default function AnalyticsTab() {
+    const {
+        analytics,
+        loadingAnalytics,
+        fetchAnalytics,
+        chatbot
+    } = useInboxStore();
+
+    useEffect(() => {
+        if (chatbot?.id) {
+            fetchAnalytics();
+        }
+    }, [chatbot?.id, fetchAnalytics]);
+
+    const formatCost = (cost: number) => {
+        if (cost === 0) return '$0.00';
+        if (cost < 0.01) return `$${cost.toFixed(6)}`;
+        return `$${cost.toFixed(4)}`;
+    };
+
+    const calculatedCost = (analytics?.totalTokens || 0) * (0.15 / 1000000);
+
     return (
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-muted/10">
             <div className="max-w-4xl mx-auto space-y-6">
@@ -39,11 +43,17 @@ export default function AnalyticsTab({
                 ) : (
                     <>
                         {/* Stats grid */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                             <Card>
                                 <CardContent className="pt-4 text-center">
                                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Total Tokens</p>
                                     <h3 className="text-xl font-black mt-1 text-indigo-600">{(analytics?.totalTokens || 0).toLocaleString()}</h3>
+                                </CardContent>
+                            </Card>
+                            <Card>
+                                <CardContent className="pt-4 text-center">
+                                    <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Estimated Cost</p>
+                                    <h3 className="text-xl font-black mt-1 text-rose-600">{formatCost(calculatedCost)}</h3>
                                 </CardContent>
                             </Card>
                             <Card>
@@ -76,7 +86,7 @@ export default function AnalyticsTab({
                                     <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
                                         No activity data recorded yet.
                                     </div>
-                                ) : (
+                               ) : (
                                     <ResponsiveContainer width="100%" height="100%">
                                         <AreaChart data={analytics.tokenUsageData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                             <defs>
@@ -97,7 +107,7 @@ export default function AnalyticsTab({
                         </Card>
 
                         {/* Breakdown */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="text-sm font-bold">Traffic Ratios</CardTitle>
@@ -130,6 +140,26 @@ export default function AnalyticsTab({
                                     <div className="flex justify-between border-b pb-1">
                                         <span>Most Recent Live Activity</span>
                                         <span className="font-bold">{analytics?.lastActivity ? new Date(analytics.lastActivity).toLocaleDateString() : 'None'}</span>
+                                    </div>
+                                </CardContent>
+                            </Card>
+
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle className="text-sm font-bold">Cost & Model Details</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-3 text-xs">
+                                    <div className="flex justify-between border-b pb-1">
+                                        <span>Active AI Model</span>
+                                        <span className="font-bold text-indigo-500">Gemini 3.1 Flash Lite</span>
+                                    </div>
+                                    <div className="flex justify-between border-b pb-1">
+                                        <span>Blended Rate</span>
+                                        <span className="font-bold">$0.15 / 1M tokens</span>
+                                    </div>
+                                    <div className="flex justify-between border-b pb-1">
+                                        <span>Total Estimated Spend</span>
+                                        <span className="font-black text-rose-500">{formatCost(calculatedCost)}</span>
                                     </div>
                                 </CardContent>
                             </Card>

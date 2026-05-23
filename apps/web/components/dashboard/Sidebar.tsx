@@ -5,27 +5,28 @@ import {
     BarChart3, Settings, LogOut, Bot, Database 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useInboxStore } from './inboxStore';
 
-interface SidebarProps {
-    chatbot: any;
-    sidebarOpen: boolean;
-    setSidebarOpen: (val: boolean) => void;
-    activeTab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge';
-    setActiveTab: (tab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge') => void;
-    inboxConversations: any[];
-    handleSignOut: () => void;
-}
+import { useRouter } from 'next/navigation';
 
-export default function Sidebar({
-    chatbot,
-    sidebarOpen,
-    setSidebarOpen,
-    activeTab,
-    setActiveTab,
-    inboxConversations,
-    handleSignOut
-}: SidebarProps) {
+export default function Sidebar() {
+    const router = useRouter();
+    const {
+        chatbot,
+        sidebarOpen,
+        setSidebarOpen,
+        activeTab,
+        setActiveTab,
+        handleSignOut,
+        inboxConversations
+    } = useInboxStore();
+
+    const onSignOut = () => {
+        handleSignOut(() => router.push('/login'));
+    };
+
     const unassignedCount = inboxConversations.filter(c => c.status === 'open' && c.mode === 'human').length;
+
 
     return (
         <aside className={`bg-card border-r flex flex-col shrink-0 transition-all duration-300 relative z-10 ${
@@ -109,7 +110,7 @@ export default function Sidebar({
                 <Button 
                     variant="ghost" 
                     className="w-full justify-start text-red-500 hover:text-red-600 hover:bg-destructive/10"
-                    onClick={handleSignOut}
+                    onClick={onSignOut}
                 >
                     <LogOut size={18} className="mr-2" />
                     {sidebarOpen && <span>Sign Out</span>}

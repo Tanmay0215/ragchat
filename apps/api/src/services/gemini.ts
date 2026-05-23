@@ -38,7 +38,7 @@ Question: ${message}`;
 export const generateAnswer = async (message: string, context: string[], chatbotName?: string) => {
   try {
     const result = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.1-flash-lite-preview",
       config: { systemInstruction: buildSystemInstruction(chatbotName) },
       contents: buildContextPrompt(message, context),
     });
@@ -55,7 +55,7 @@ export const generateAnswer = async (message: string, context: string[], chatbot
 export async function* generateAnswerStream(message: string, context: string[], chatbotName?: string) {
   try {
     const result = await ai.models.generateContentStream({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.1-flash-lite-preview",
       config: { systemInstruction: buildSystemInstruction(chatbotName) },
       contents: buildContextPrompt(message, context),
     });
@@ -75,7 +75,7 @@ export async function* generateAnswerStream(message: string, context: string[], 
 export const generateSimpleChat = async (message: string, chatbotName?: string) => {
   try {
     const result = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.1-flash-lite-preview",
       config: { systemInstruction: buildSystemInstruction(chatbotName) },
       contents: message,
     });
@@ -92,7 +92,7 @@ export const generateSimpleChat = async (message: string, chatbotName?: string) 
 export async function* generateSimpleChatStream(message: string, chatbotName?: string) {
   try {
     const result = await ai.models.generateContentStream({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.1-flash-lite-preview",
       config: { systemInstruction: buildSystemInstruction(chatbotName) },
       contents: message,
     });

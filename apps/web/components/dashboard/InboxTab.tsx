@@ -1,53 +1,73 @@
 "use client";
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { 
-    Inbox, Send, CheckCircle2, Loader2 
+    Inbox, Send, CheckCircle2, Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
-interface InboxTabProps {
-    inboxConversations: any[];
-    inboxCurrentConvId: string | null;
-    setInboxCurrentConvId: (id: string | null) => void;
-    inboxMessages: any[];
-    inboxInput: string;
-    setInboxInput: (val: string) => void;
-    inboxSending: boolean;
-    inboxFilter: 'all' | 'open' | 'closed';
-    setInboxFilter: (filter: 'all' | 'open' | 'closed') => void;
-    inboxModeFilter: 'all' | 'ai' | 'human';
-    setInboxModeFilter: (filter: 'all' | 'ai' | 'human') => void;
-    inboxMessagesEndRef: React.RefObject<HTMLDivElement | null>;
-    handleSendInboxReply: (e: React.FormEvent) => void;
-    handleAssignInboxConversation: (userId: string | null) => void;
-    handleToggleInboxMode: (currentMode: 'ai' | 'human') => void;
-    handleToggleInboxStatus: (currentStatus: 'open' | 'closed') => void;
-    chatbot: any;
-    session: any;
-}
+import { useInboxStore } from './inboxStore';
 
-export default function InboxTab({
-    inboxConversations,
-    inboxCurrentConvId,
-    setInboxCurrentConvId,
-    inboxMessages,
-    inboxInput,
-    setInboxInput,
-    inboxSending,
-    inboxFilter,
-    setInboxFilter,
-    inboxModeFilter,
-    setInboxModeFilter,
-    inboxMessagesEndRef,
-    handleSendInboxReply,
-    handleAssignInboxConversation,
-    handleToggleInboxMode,
-    handleToggleInboxStatus,
-    chatbot,
-    session
-}: InboxTabProps) {
+export default function InboxTab() {
+    const {
+        inboxConversations,
+        inboxCurrentConvId,
+        setInboxCurrentConvId,
+        inboxMessages,
+        inboxInput,
+        setInboxInput,
+        inboxSending,
+        inboxFilter,
+        setInboxFilter,
+        inboxModeFilter,
+        setInboxModeFilter,
+        handleSendInboxReply,
+        handleAssignInboxConversation,
+        handleToggleInboxMode,
+        handleToggleInboxStatus,
+        handleDeleteInboxConversation,
+        chatbot,
+        session,
+        fetchInboxConversations,
+        fetchInboxMessages
+    } = useInboxStore();
+
+    const inboxMessagesEndRef = useRef<HTMLDivElement>(null);
+
+    // Initial and interval polling for conversations
+    useEffect(() => {
+        if (!chatbot?.id) return;
+        fetchInboxConversations();
+        const interval = setInterval(fetchInboxConversations, 3000);
+        return () => clearInterval(interval);
+    }, [chatbot?.id]);
+
+    // Initial and interval polling for conversation messages
+    useEffect(() => {
+        if (!inboxCurrentConvId) return;
+        fetchInboxMessages();
+        const interval = setInterval(fetchInboxMessages, 2500);
+        return () => clearInterval(interval);
+    }, [inboxCurrentConvId]);
+
+    // Auto scroll message feed
+    useEffect(() => {
+        if (inboxMessages.length > 0) {
+            inboxMessagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+    }, [inboxMessages.length]);
     // Filter inbox conversations list based on status and mode filters
     const filteredInboxConversations = inboxConversations.filter(c => {
         const matchesStatus = inboxFilter === 'all' || c.status === inboxFilter;
@@ -359,6 +379,38 @@ export default function InboxTab({
                             <p className="font-semibold mt-0.5">
                                 {new Date(activeInboxConversation.updatedAt).toLocaleString()}
                             </p>
+                        </div>
+
+                        <div className="border-t pt-3 mt-4 space-y-2">
+                            <p className="text-[10px] text-red-500 font-semibold uppercase tracking-wider">Danger Zone</p>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button 
+                                        variant="outline" 
+                                        size="sm" 
+                                        className="w-full text-xs h-8 text-red-600 hover:text-white border-red-200 hover:border-red-600 hover:bg-red-600 dark:border-red-900/30 dark:hover:bg-red-600 font-medium"
+                                    >
+                                        <Trash2 size={13} className="mr-1.5 shrink-0" /> Delete Conversation
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            This action will permanently delete this conversation and all associated messages. This action cannot be undone.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction 
+                                            onClick={() => handleDeleteInboxConversation(activeInboxConversation.id)}
+                                            className="bg-red-600 hover:bg-red-700 text-white"
+                                        >
+                                            Delete
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                         </div>
                     </div>
                 </div>

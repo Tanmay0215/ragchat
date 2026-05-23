@@ -6,25 +6,25 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-interface SetupScreenProps {
-    setupName: string;
-    setSetupName: (val: string) => void;
-    setupFiles: File[];
-    setSetupFiles: (files: File[]) => void;
-    setupLoading: boolean;
-    handleSetupSubmit: (e: React.FormEvent) => void;
-    handleSignOut: () => void;
-}
+import { useInboxStore } from './inboxStore';
+import { useRouter } from 'next/navigation';
 
-export default function SetupScreen({
-    setupName,
-    setSetupName,
-    setupFiles = [],
-    setSetupFiles,
-    setupLoading,
-    handleSetupSubmit,
-    handleSignOut
-}: SetupScreenProps) {
+export default function SetupScreen() {
+    const router = useRouter();
+    const {
+        setupName,
+        setSetupName,
+        setupFiles,
+        setSetupFiles,
+        setupLoading,
+        handleSetupSubmit,
+        handleSignOut
+    } = useInboxStore();
+
+    const onSignOut = () => {
+        handleSignOut(() => router.push('/login'));
+    };
+
     return (
         <div className="min-h-screen bg-background flex items-center justify-center p-6 select-none">
             <div className="w-full max-w-lg">
@@ -33,7 +33,7 @@ export default function SetupScreen({
                         <Bot className="text-primary h-6 w-6 animate-bounce" />
                         <span className="font-extrabold text-lg tracking-tight">Acme RAGChat</span>
                     </div>
-                    <Button variant="ghost" onClick={handleSignOut} size="sm" className="text-red-500 hover:text-red-600 hover:bg-destructive/10">
+                    <Button variant="ghost" onClick={onSignOut} size="sm" className="text-red-500 hover:text-red-600 hover:bg-destructive/10">
                         <LogOut size={16} className="mr-1" /> Sign Out
                     </Button>
                 </div>

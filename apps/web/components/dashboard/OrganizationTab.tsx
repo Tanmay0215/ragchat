@@ -1,5 +1,5 @@
 "use client";
-import React from 'react';
+import React, { useEffect } from 'react';
 import { 
     Users, AlertCircle, Plus, UserPlus, Ban, Loader2 
 } from 'lucide-react';
@@ -8,39 +8,32 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-interface OrganizationTabProps {
-    chatbot: any;
-    organizations: any[];
-    orgMembers: any[];
-    loadingOrgs: boolean;
-    createOrgName: string;
-    setCreateOrgName: (val: string) => void;
-    joinOrgCode: string;
-    setJoinOrgCode: (val: string) => void;
-    creatingOrg: boolean;
-    joiningOrg: boolean;
-    orgError: string | null;
-    handleLinkOrganization: (orgId: string | null) => void;
-    handleCreateOrganization: (e: React.FormEvent) => void;
-    handleJoinOrganization: (e: React.FormEvent) => void;
-}
+import { useInboxStore } from './inboxStore';
 
-export default function OrganizationTab({
-    chatbot,
-    organizations,
-    orgMembers,
-    loadingOrgs,
-    createOrgName,
-    setCreateOrgName,
-    joinOrgCode,
-    setJoinOrgCode,
-    creatingOrg,
-    joiningOrg,
-    orgError,
-    handleLinkOrganization,
-    handleCreateOrganization,
-    handleJoinOrganization
-}: OrganizationTabProps) {
+export default function OrganizationTab() {
+    const {
+        chatbot,
+        organizations,
+        orgMembers,
+        loadingOrgs,
+        createOrgName,
+        setCreateOrgName,
+        joinOrgCode,
+        setJoinOrgCode,
+        creatingOrg,
+        joiningOrg,
+        orgError,
+        handleLinkOrganization,
+        handleCreateOrganization,
+        handleJoinOrganization,
+        fetchOrgsData
+    } = useInboxStore();
+
+    useEffect(() => {
+        if (chatbot?.id) {
+            fetchOrgsData();
+        }
+    }, [chatbot?.id, chatbot?.organizationId, fetchOrgsData]);
     return (
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-muted/10">
             <div className="max-w-4xl mx-auto space-y-6">

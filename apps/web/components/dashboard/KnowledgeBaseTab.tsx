@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
     Database, FileText, Trash2, Loader2, UploadCloud, Search, 
     RefreshCw, HardDrive, Cpu, AlertCircle, CheckCircle2, ShieldAlert
@@ -15,30 +15,40 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 
-interface KnowledgeBaseTabProps {
-    chatbot: any;
-    files: File[];
-    setFiles: (files: File[]) => void;
-    uploading: boolean;
-    handleUpdateFile: () => void;
-    documents: any[];
-    handleDeleteDocument: (docId: string) => void;
-    fetchDocuments: (botId: string) => void;
-}
+import { useInboxStore } from './inboxStore';
 
-export default function KnowledgeBaseTab({
-    chatbot,
-    files = [],
-    setFiles,
-    uploading,
-    handleUpdateFile,
-    documents = [],
-    handleDeleteDocument,
-    fetchDocuments
-}: KnowledgeBaseTabProps) {
+export default function KnowledgeBaseTab() {
+    const {
+        chatbot,
+        files,
+        setFiles,
+        uploading,
+        handleUpdateFile,
+        documents,
+        handleDeleteDocument,
+        fetchDocuments
+    } = useInboxStore();
     const [searchTerm, setSearchTerm] = useState('');
     const [refreshing, setRefreshing] = useState(false);
     const [dragActive, setDragActive] = useState(false);
+
+    useEffect(() => {
+        if (!chatbot?.id) return;
+        
+        fetchDocuments(chatbot.id);
+
+        let interval: NodeJS.Timeout | null = null;
+        const hasProcessing = documents.some(doc => doc.status === 'processing');
+        if (hasProcessing) {
+            interval = setInterval(() => {
+                fetchDocuments(chatbot.id);
+            }, 3000);
+        }
+
+        return () => {
+            if (interval) clearInterval(interval);
+        };
+    }, [chatbot?.id, documents.some(doc => doc.status === 'processing'), fetchDocuments]);
 
     // Calculate metrics
     const totalDocs = documents.length;

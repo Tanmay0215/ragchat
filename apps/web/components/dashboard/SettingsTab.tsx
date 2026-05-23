@@ -14,33 +14,22 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 
-interface SettingsTabProps {
-    chatbot: any;
-    setChatbot: (val: any) => void;
-    name: string;
-    setName: (val: string) => void;
-    suggestedQuestions: string[];
-    setSuggestedQuestions: (val: string[]) => void;
-    saving: boolean;
-    embedCodeCopied: boolean;
-    handleUpdateSettings: () => void;
-    handleCopyEmbedCode: () => void;
-    handleDelete: () => void;
-}
+import { useInboxStore } from './inboxStore';
 
-export default function SettingsTab({
-    chatbot,
-    setChatbot,
-    name,
-    setName,
-    suggestedQuestions = [],
-    setSuggestedQuestions,
-    saving,
-    embedCodeCopied,
-    handleUpdateSettings,
-    handleCopyEmbedCode,
-    handleDelete
-}: SettingsTabProps) {
+export default function SettingsTab() {
+    const {
+        chatbot,
+        setChatbot,
+        name,
+        setName,
+        suggestedQuestions,
+        setSuggestedQuestions,
+        saving,
+        embedCodeCopied,
+        handleUpdateSettings,
+        handleCopyEmbedCode,
+        handleDelete
+    } = useInboxStore();
     return (
         <div className="flex-1 overflow-y-auto p-6 bg-muted/10">
             <div className="max-w-6xl mx-auto space-y-6">
