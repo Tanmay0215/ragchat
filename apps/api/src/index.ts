@@ -12,10 +12,12 @@ const app = express();
 const PORT = process.env.PORT || 3001;
 
 app.use(cors({
-  // Allow all origins for development and widget embedding
-  origin: process.env.NODE_ENV === 'production' 
-    ? [process.env.WEB_URL || 'http://localhost:3000', process.env.WIDGET_URL || 'http://localhost:5173']
-    : true, // Allow all origins in development
+  origin: [
+    (process.env.WEB_URL || 'http://localhost:3000').replace(/\/$/, ''),
+    (process.env.WIDGET_URL || 'http://localhost:5173').replace(/\/$/, ''),
+    'http://localhost:3000',
+    'http://localhost:5173'
+  ],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],

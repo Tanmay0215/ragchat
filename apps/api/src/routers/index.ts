@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import chatbotsRouter from './chatbots.router';
 import documentsRouter from './documents.router';
 import chatRouter from './chat.router';
@@ -9,11 +10,18 @@ import uploadRouter from './upload.router';
 
 const router = express.Router();
 
+const publicCors = cors({
+    origin: true,
+    credentials: true,
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+});
+
 router.use('/chatbots', chatbotsRouter);
 router.use('/chatbots', documentsRouter);
-router.use('/chat', chatRouter);
+router.use('/chat', publicCors, chatRouter);
 router.use('/conversations', conversationsRouter);
-router.use('/public', publicRouter);
+router.use('/public', publicCors, publicRouter);
 router.use('/organizations', organizationsRouter);
 router.use('/upload', uploadRouter);
 

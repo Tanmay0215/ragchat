@@ -11,11 +11,11 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3001",
+  baseURL: (process.env.BETTER_AUTH_URL || "http://localhost:3001").replace(/\/$/, ''),
   basePath: "/api/auth",
   secret: process.env.BETTER_AUTH_SECRET || "change-this-secret-key",
   trustedOrigins: [
-    process.env.WEB_URL || "http://localhost:3000",
+    (process.env.WEB_URL || "http://localhost:3000").replace(/\/$/, ''),
     "http://localhost:3000",
     "http://localhost:3001",
   ],
