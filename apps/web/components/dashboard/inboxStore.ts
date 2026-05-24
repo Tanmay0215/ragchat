@@ -52,6 +52,7 @@ interface InboxState {
     setupName: string;
     setupFiles: File[];
     setupLink: string;
+    setupTemplates: string[];
     setupLoading: boolean;
 
     // Inbox States
@@ -89,6 +90,7 @@ interface InboxState {
     setSetupName: (val: string) => void;
     setSetupFiles: (files: File[]) => void;
     setSetupLink: (link: string) => void;
+    setSetupTemplates: (templates: string[]) => void;
 
     // Inbox Setters
     setInboxCurrentConvId: (id: string | null) => void;
@@ -181,6 +183,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setupName: '',
     setupFiles: [],
     setupLink: '',
+    setupTemplates: [],
     setupLoading: false,
 
     // Inbox States
@@ -219,6 +222,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setSetupName: (setupName) => set({ setupName }),
     setSetupFiles: (setupFiles) => set({ setupFiles }),
     setSetupLink: (setupLink) => set({ setupLink }),
+    setSetupTemplates: (setupTemplates) => set({ setupTemplates }),
 
     // Inbox Setters
     setInboxCurrentConvId: (id) => set({ inboxCurrentConvId: id }),
@@ -302,11 +306,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
 
     handleSetupSubmit: async (e) => {
         if (e) e.preventDefault();
-        const { setupFiles, setupName, setupLink } = get();
-        if (setupFiles.length === 0 && !setupLink.trim()) {
-            toast.error("Please select at least one file or enter a link");
-            return;
-        }
+        const { setupFiles, setupName, setupLink, setupTemplates } = get();
         set({ setupLoading: true });
 
         const formData = new FormData();
@@ -317,6 +317,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
             formData.append('link', setupLink.trim());
         }
         formData.append('name', setupName.trim() || 'My Support Assistant');
+        formData.append('starterTemplates', JSON.stringify(setupTemplates));
 
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
