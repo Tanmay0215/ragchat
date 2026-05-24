@@ -12,6 +12,7 @@ import AnalyticsTab from '@/components/dashboard/AnalyticsTab';
 import SettingsTab from '@/components/dashboard/SettingsTab';
 import KnowledgeBaseTab from '@/components/dashboard/KnowledgeBaseTab';
 import TicketsTab from '@/components/dashboard/TicketsTab';
+import BookingsTab from '@/components/dashboard/BookingsTab';
 import { useInboxStore } from '@/components/dashboard/inboxStore';
 import Script from 'next/script';
 
@@ -103,6 +104,10 @@ export default function Dashboard() {
 
                 {activeTab === 'tickets' && (
                     <TicketsTab />
+                )}
+
+                {activeTab === 'bookings' && (
+                    <BookingsTab />
                 )}
             </main>
 

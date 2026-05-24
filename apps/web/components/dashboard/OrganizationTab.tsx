@@ -1,31 +1,32 @@
 "use client";
 import React, { useEffect, useState } from 'react';
 import { 
-    Users, 
-    AlertCircle, 
-    Plus, 
-    UserPlus, 
-    Loader2, 
-    CheckCircle2, 
-    CreditCard, 
-    Share2, 
-    Crown, 
-    Copy,
-    Check
+    Users, UserPlus, Crown, 
+    CreditCard, Copy, Check, Loader2,
+    CheckCircle2, AlertCircle, Share2, Plus, Trash2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { toast } from 'sonner';
-
+import { PricingModal } from '@/components/common/PricingModal';
 import { useInboxStore } from './inboxStore';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function OrganizationTab() {
     const {
         chatbot,
-        organizations,
         orgMembers,
         loadingOrgs,
         createOrgName,
@@ -37,6 +38,7 @@ export default function OrganizationTab() {
         orgError,
         handleCreateOrganization,
         handleJoinOrganization,
+        handleDeleteOrganization,
         fetchOrgsData
     } = useInboxStore();
 
@@ -51,7 +53,7 @@ export default function OrganizationTab() {
 
     const handleCopyCode = () => {
         if (chatbot?.organization?.inviteCode) {
-            navigator.clipboard.writeText(chatbot.organization.inviteCode);
+            navigator.clipboard.writeText(window.location.origin + "/org/join/" + chatbot.organization.inviteCode);
             setCopied(true);
             toast.success("Invite code copied to clipboard!");
             setTimeout(() => setCopied(false), 2000);
@@ -248,6 +250,68 @@ export default function OrganizationTab() {
                                     </div>
                                 </div>
                             </Card>
+
+                            {/* DANGER ZONE */}
+                            <Card className="bg-card border-rose-200 shadow-sm rounded-xl overflow-hidden p-6 mt-6">
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-3 border-b border-rose-100 pb-4">
+                                        <div className="p-2 bg-rose-50 rounded-lg text-rose-600 border border-rose-100">
+                                            <AlertCircle size={18} strokeWidth={2.5} />
+                                        </div>
+                                        <div>
+                                            <h3 className="font-extrabold text-sm text-rose-700">Danger Zone</h3>
+                                            <p className="text-[10px] text-rose-600/70">Irreversible organization actions</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex items-center justify-between">
+                                        <div className="space-y-1">
+                                            <h4 className="text-xs font-bold text-foreground">Delete Organization</h4>
+                                            <p className="text-[10px] text-muted-foreground max-w-sm">
+                                                Permanently delete this organization, remove all members, and unlink all associated chatbots. This action cannot be undone.
+                                            </p>
+                                        </div>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <Button 
+                                                    variant="destructive" 
+                                                    className="h-9 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-sm px-4"
+                                                >
+                                                    <Trash2 size={14} className="mr-1.5" /> Delete
+                                                </Button>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent className="rounded-[2rem] border shadow-2xl p-6 sm:max-w-md gap-6">
+                                                <AlertDialogHeader>
+                                                    <div className="flex items-center gap-3 mb-2">
+                                                        <div className="p-2 bg-rose-50 rounded-xl text-rose-600 border border-rose-100">
+                                                            <AlertCircle size={18} strokeWidth={2.5} />
+                                                        </div>
+                                                        <AlertDialogTitle className="text-sm font-extrabold text-foreground">
+                                                            Delete Organization
+                                                        </AlertDialogTitle>
+                                                    </div>
+                                                    <AlertDialogDescription className="text-xs font-medium text-muted-foreground leading-relaxed">
+                                                        Are you absolutely sure you want to delete this organization? This action cannot be undone. 
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter className="sm:justify-end gap-2">
+                                                    <AlertDialogCancel className="h-9 rounded-xl text-xs font-bold border-slate-200 hover:bg-slate-50">
+                                                        Cancel
+                                                    </AlertDialogCancel>
+                                                    <AlertDialogAction 
+                                                        onClick={async () => {
+                                                            await handleDeleteOrganization(chatbot.organizationId);
+                                                        }}
+                                                        className="h-9 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm"
+                                                    >
+                                                        Yes, delete organization
+                                                    </AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </div>
+                                </div>
+                            </Card>
                         </div>
 
                         {/* RIGHT COLUMN: Team Billing & Subscription Card (5 cols) */}
@@ -293,15 +357,11 @@ export default function OrganizationTab() {
                                         <div className="space-y-2.5 text-xs text-muted-foreground">
                                             <div className="flex items-center gap-2">
                                                 <CheckCircle2 size={14} className="text-indigo-600 shrink-0" />
-                                                <span>Up to 5 active chatbots (1 linked)</span>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <CheckCircle2 size={14} className="text-indigo-600 shrink-0" />
                                                 <span>3,000 AI messages / month</span>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <CheckCircle2 size={14} className="text-indigo-600 shrink-0" />
-                                                <span>Up to 20 documents per chatbot</span>
+                                                <span>Up to 20 documents</span>
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <CheckCircle2 size={14} className="text-indigo-600 shrink-0" />
@@ -309,25 +369,24 @@ export default function OrganizationTab() {
                                             </div>
                                             <div className="flex items-center gap-2">
                                                 <CheckCircle2 size={14} className="text-indigo-600 shrink-0" />
+                                                <span>Ticket Management System</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <CheckCircle2 size={14} className="text-indigo-600 shrink-0" />
+                                                <span>Interactive Booking Calendar</span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <CheckCircle2 size={14} className="text-indigo-600 shrink-0" />
                                                 <span>White-labeled (branding removed)</span>
                                             </div>
                                         </div>
                                     </div>
-
-                                    <div className="grid grid-cols-2 gap-3 border-t pt-4">
                                         <Button 
                                             onClick={() => setShowUpgradeModal(true)}
-                                            className="h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-full shadow-sm hover:-translate-y-0.5 transition-all duration-200"
+                                            className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-full shadow-sm hover:-translate-y-0.5 transition-all duration-200"
                                         >
                                             Upgrade Plan
                                         </Button>
-                                        <Button 
-                                            variant="outline" 
-                                            className="h-10 border-slate-200 text-slate-600 hover:bg-slate-50 font-bold text-xs rounded-full transition-colors"
-                                        >
-                                            Portal Setup
-                                        </Button>
-                                    </div>
                                 </div>
                             </Card>
                         </div>
@@ -335,122 +394,7 @@ export default function OrganizationTab() {
                 )}
             </div>
 
-            {/* UPGRADE TIERS PRICING MODAL */}
-            <AnimatePresence>
-                {showUpgradeModal && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                        {/* Background Overlay */}
-                        <motion.div 
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            onClick={() => setShowUpgradeModal(false)}
-                            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-                        />
-
-                        {/* Modal Container */}
-                        <motion.div 
-                            initial={{ scale: 0.95, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.95, opacity: 0 }}
-                            className="bg-card rounded-[2rem] border shadow-2xl overflow-hidden max-w-3xl w-full p-6 md:p-8 z-10 relative text-foreground"
-                        >
-                            <button 
-                                onClick={() => setShowUpgradeModal(false)}
-                                className="absolute right-5 top-5 w-8 h-8 rounded-full bg-background border flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm"
-                            >
-                                <X size={14} />
-                            </button>
-
-                            <div className="text-center mb-8">
-                                <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-600 mb-1">PRICING TIERS</div>
-                                <h3 className="text-xl font-black text-foreground">Scale RAGChat with your Support Volume</h3>
-                                <p className="text-xs text-muted-foreground mt-1">Upgrade your company allowance. Select a tier tailored to your inbox.</p>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-                                {/* Free plan card */}
-                                <Card className="bg-card border rounded-2xl flex flex-col justify-between p-5 relative">
-                                    <div className="space-y-4">
-                                        <div>
-                                            <h4 className="font-extrabold text-xs text-muted-foreground uppercase tracking-wider">Free</h4>
-                                            <div className="flex items-baseline mt-1.5">
-                                                <span className="text-2xl font-black text-foreground">$0</span>
-                                                <span className="text-[10px] text-muted-foreground font-bold ml-1">/ month</span>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2 border-t pt-3 text-[10px] text-muted-foreground font-medium">
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 1 Chatbot</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 200 Msg allowance / mo</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 2 documents limit</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 1 seat member</div>
-                                        </div>
-                                    </div>
-                                    <Button disabled className="w-full mt-6 h-8 text-[10px] font-bold rounded-full bg-muted border text-muted-foreground">
-                                        Current Plan
-                                    </Button>
-                                </Card>
-
-                                {/* Pro plan card */}
-                                <Card className="bg-card border-2 border-indigo-650 rounded-2xl flex flex-col justify-between p-5 relative shadow-md shadow-indigo-500/5">
-                                    <div className="absolute top-2.5 right-2.5 bg-indigo-50 text-indigo-600 text-[8px] font-extrabold tracking-wider px-2 py-0.5 rounded-full uppercase border border-indigo-100">
-                                        Popular
-                                    </div>
-                                    <div className="space-y-4">
-                                        <div>
-                                            <h4 className="font-extrabold text-xs text-indigo-600 uppercase tracking-wider">Pro</h4>
-                                            <div className="flex items-baseline mt-1.5">
-                                                <span className="text-2xl font-black text-foreground">$19</span>
-                                                <span className="text-[10px] text-muted-foreground font-bold ml-1">/ month</span>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2 border-t pt-3 text-[10px] text-muted-foreground font-medium">
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 5 Chatbots</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 3,000 Msg allowance / mo</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 20 documents limit</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 5 team members</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Remove branding</div>
-                                        </div>
-                                    </div>
-                                    <Button onClick={() => setShowUpgradeModal(false)} className="w-full mt-6 h-8 text-[10px] font-bold rounded-full bg-indigo-600 hover:bg-indigo-700 text-white">
-                                        Upgrade
-                                    </Button>
-                                </Card>
-
-                                {/* Scale plan card */}
-                                <Card className="bg-card border rounded-2xl flex flex-col justify-between p-5 relative">
-                                    <div className="space-y-4">
-                                        <div>
-                                            <h4 className="font-extrabold text-xs text-muted-foreground uppercase tracking-wider">Scale</h4>
-                                            <div className="flex items-baseline mt-1.5">
-                                                <span className="text-2xl font-black text-foreground">$49</span>
-                                                <span className="text-[10px] text-muted-foreground font-bold ml-1">/ month</span>
-                                            </div>
-                                        </div>
-                                        <div className="space-y-2 border-t pt-3 text-[10px] text-muted-foreground font-medium">
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Unlimited Chatbots</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 15,000 Msg allowance / mo</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Unlimited documents</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Unlimited seat members</div>
-                                            <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Priority support</div>
-                                        </div>
-                                    </div>
-                                    <Button onClick={() => setShowUpgradeModal(false)} className="w-full mt-6 h-8 text-[10px] font-bold rounded-full bg-slate-800 hover:bg-slate-900 text-white">
-                                        Upgrade
-                                    </Button>
-                                </Card>
-                            </div>
-                        </motion.div>
-                    </div>
-                )}
-            </AnimatePresence>
+            <PricingModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
         </div>
-    );
-}
-
-// Inline Close Icon helper
-function X({ size }: { size: number }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
     );
 }

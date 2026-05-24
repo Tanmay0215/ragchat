@@ -1,14 +1,9 @@
 import { Request, Response } from 'express';
 import { db } from '../db';
 import * as schema from '../db/schema';
-import { eq, desc, asc, and, sql } from 'drizzle-orm';
-import { AuthRequest } from '../middleware/auth';
-import fs from 'fs';
-import { generateAnswerStream, generateSimpleChatStream, isSimpleMessage, generateConversationTitle } from '../services/gemini';
-import { processDocument, retrieveContext, processLink } from '../services/rag';
+import { eq, desc, asc, and, or } from 'drizzle-orm';
 
-
-export const getPublicChatbot = async (req: any, res: any) => {
+export const getPublicChatbot = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const chatbot = await db.query.chatbot.findFirst({
@@ -198,5 +193,157 @@ export const requestHumanAgent = async (req: any, res: any) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to request human' });
+  }
+};
+
+/**
+ * Fetch available time slots for a chatbot (public)
+ */
+export const getPublicAvailability = async (req: any, res: any) => {
+  try {
+    const { id } = req.params; // chatbotId
+    const chatbot = await db.query.chatbot.findFirst({
+      where: eq(schema.chatbot.id, id as string),
+    });
+
+    if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
+
+    // Fetch customized availabilities
+    const customAvails = await db.query.bookingAvailability.findMany({
+      where: eq(schema.bookingAvailability.chatbotId, chatbot.id),
+    });
+
+    // Fetch existing bookings (pending, confirmed, google_busy) for the next 14 days
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const fourteenDaysLater = new Date(today.getTime() + 14 * 24 * 60 * 60 * 1000);
+
+    const activeBookings = await db.query.booking.findMany({
+      where: and(
+        eq(schema.booking.chatbotId, chatbot.id),
+        or(
+          eq(schema.booking.status, 'pending'),
+          eq(schema.booking.status, 'confirmed'),
+          eq(schema.booking.status, 'google_busy')
+        )
+      ),
+    });
+
+    // Generate slots
+    const availableSlots = [];
+    for (let i = 0; i < 14; i++) {
+      const date = new Date(today.getTime() + i * 24 * 60 * 60 * 1000);
+      const dayOfWeek = date.getDay(); // 0 = Sunday, 6 = Saturday
+
+      // Get active hours for this day
+      let daySlots = customAvails.filter(a => a.dayOfWeek === dayOfWeek);
+      if (daySlots.length === 0) {
+        // Default to Mon-Fri 09:00 - 17:00
+        if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+          daySlots = [{ slotStart: '09:00', slotEnd: '17:00' } as any];
+        }
+      }
+
+      for (const slot of daySlots) {
+        const [startHour, startMin] = slot.slotStart.split(':').map(Number);
+        const [endHour, endMin] = slot.slotEnd.split(':').map(Number);
+
+        // Generate hourly slots
+        let currentHour = startHour;
+        while (currentHour < endHour) {
+          const slotStart = new Date(date);
+          slotStart.setHours(currentHour, 0, 0, 0);
+          
+          const slotEnd = new Date(date);
+          slotEnd.setHours(currentHour + 1, 0, 0, 0);
+
+          // Check if slot overlaps with any booking
+          const hasConflict = activeBookings.some(b => {
+            const bStart = new Date(b.startTime);
+            const bEnd = new Date(b.endTime);
+            return bStart < slotEnd && bEnd > slotStart;
+          });
+
+          // Check if slot is in the past
+          const isPast = slotStart < new Date();
+
+          if (!hasConflict && !isPast) {
+            availableSlots.push({
+              startTime: slotStart.toISOString(),
+              endTime: slotEnd.toISOString(),
+            });
+          }
+
+          currentHour++;
+        }
+      }
+    }
+
+    res.json({ success: true, slots: availableSlots });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to fetch availability' });
+  }
+};
+
+/**
+ * Record a public visitor booking
+ */
+export const createPublicBooking = async (req: any, res: any) => {
+  try {
+    const { id } = req.params; // chatbotId
+    const { title, customerName, customerEmail, startTime, endTime, conversationId } = req.body;
+
+    if (!title || !customerName || !customerEmail || !startTime || !endTime) {
+      return res.status(400).json({ error: 'Missing required parameters' });
+    }
+
+    const chatbot = await db.query.chatbot.findFirst({
+      where: eq(schema.chatbot.id, id as string),
+    });
+
+    if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
+
+    // Insert booking
+    const [newBooking] = await db.insert(schema.booking).values({
+      title: title.trim(),
+      customerName: customerName.trim(),
+      customerEmail: customerEmail.trim().toLowerCase(),
+      startTime: new Date(startTime),
+      endTime: new Date(endTime),
+      status: 'pending',
+      chatbotId: chatbot.id,
+      conversationId: conversationId || null,
+      assignedToId: chatbot.userId, // assign to chatbot owner by default
+      isGoogleEvent: false,
+      updatedAt: new Date()
+    }).returning();
+
+    // If conversation exists, insert a beautiful System Message notification
+    if (conversationId) {
+      const formattedDate = new Date(startTime).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+
+      const messageContent = `📅 **Appointment Scheduled**\n\nMeeting: **${title}**\nTime: **${formattedDate}**\nName: **${customerName}**\nEmail: **${customerEmail}**\n\n*The appointment is currently pending confirmation from our support team!*`;
+
+      await db.insert(schema.message).values({
+        content: messageContent,
+        role: 'model',
+        senderName: 'System',
+        chatbotId: chatbot.id,
+        conversationId,
+        tokensUsed: null
+      });
+    }
+
+    res.json({ success: true, booking: newBooking });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to record booking' });
   }
 };

@@ -7,6 +7,7 @@ import publicRouter from './public.router';
 import organizationsRouter from './organizations.router';
 import uploadRouter from './upload.router';
 import ticketsRouter from './tickets.router';
+import bookingsRouter from './bookings.router';
 
 const router = express.Router();
 
@@ -18,5 +19,6 @@ router.use('/public', publicRouter);
 router.use('/organizations', organizationsRouter);
 router.use('/upload', uploadRouter);
 router.use('/tickets', ticketsRouter);
+router.use('/bookings', bookingsRouter);
 
 export default router;

@@ -1,5 +1,5 @@
 import express from 'express';
-import { createOrganization, getOrganizations, joinOrganization, getOrganizationMembers } from '../controllers/organizations.controller';
+import { createOrganization, getOrganizations, joinOrganization, getOrganizationMembers, deleteOrganization } from '../controllers/organizations.controller';
 import { requireAuth } from '../middleware/auth';
 import { rateLimiter } from '../middleware/rateLimiter';
 import multer from 'multer';
@@ -13,5 +13,6 @@ router.post('/', requireAuth, createOrganization);
 router.get('/', requireAuth, getOrganizations);
 router.post('/join', requireAuth, joinOrganization);
 router.get('/:id/members', requireAuth, getOrganizationMembers);
+router.delete('/:id', requireAuth, deleteOrganization);
 
 export default router;

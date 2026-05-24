@@ -4,8 +4,10 @@ import { createTicket, updateTicket, deleteTicket } from '../controllers/tickets
 
 const router = express.Router();
 
-router.post('/', requireAuth, createTicket);
-router.patch('/:id', requireAuth, updateTicket);
-router.delete('/:id', requireAuth, deleteTicket);
+router.use(requireAuth);
+
+router.post('/', createTicket);
+router.patch('/:id', updateTicket);
+router.delete('/:id', deleteTicket);
 
 export default router;

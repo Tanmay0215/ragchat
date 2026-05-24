@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { 
-    Inbox, Send, CheckCircle2, Trash2, Star, Edit2, Check
+    Inbox, Send, CheckCircle2, Trash2, Star, Edit2, Check, Calendar
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -263,11 +263,14 @@ export default function InboxTab() {
                                     const isAgent = msg.role === 'agent';
                                     const isSystem = msg.senderName === 'System';
 
+                                    const contentToRender = msg.content.replace('[BOOKING_WIDGET]', '').trim();
+                                    const hasWidget = msg.content.includes('[BOOKING_WIDGET]');
+
                                     if (isSystem) {
                                         return (
                                             <div key={msg.id} className="flex justify-center">
                                                 <span className="bg-muted border border-border px-3 py-1 rounded-full text-[10px] text-muted-foreground max-w-[80%] text-center">
-                                                    ℹ️ {msg.content}
+                                                    ℹ️ {contentToRender}
                                                 </span>
                                             </div>
                                         );
@@ -292,10 +295,17 @@ export default function InboxTab() {
                                                         : 'bg-violet-600 text-white rounded-tr-none'
                                             }`}>
                                                 {isUser ? (
-                                                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                                                    <p className="whitespace-pre-wrap">{contentToRender}</p>
                                                 ) : (
                                                     <div className="prose prose-xs prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0.5 [&_h1]:text-sm [&_h2]:text-xs [&_h3]:text-xs [&_strong]:font-bold [&_code]:bg-white/20 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-white/10 [&_pre]:p-2 [&_pre]:rounded [&_blockquote]:border-l-2 [&_blockquote]:border-white/40 [&_blockquote]:pl-2 [&_blockquote]:italic">
-                                                        <ReactMarkdown>{msg.content}</ReactMarkdown>
+                                                        {contentToRender && <ReactMarkdown>{contentToRender}</ReactMarkdown>}
+                                                        {hasWidget && (
+                                                            <div className="mt-3 p-3 bg-white/10 border border-white/20 rounded-xl flex flex-col items-center justify-center text-center shadow-sm">
+                                                                <Calendar size={20} className="mb-1 text-white opacity-90" />
+                                                                <p className="text-[10px] font-bold text-white">Interactive Booking Scheduler</p>
+                                                                <p className="text-[9px] text-white/70 mt-0.5">Widget rendered for customer</p>
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
