@@ -14,6 +14,8 @@ interface AnalyticsType {
     messageCount: number;
 }
 
+type ActiveTab = 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge' | 'tickets';
+
 interface InboxState {
     // Top-level Dashboard States
     chatbot: any | null;
@@ -26,8 +28,10 @@ interface InboxState {
     uploading: boolean;
     documents: any[];
     sidebarOpen: boolean;
-    activeTab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge';
+    activeTab: ActiveTab;
     session: any | null;
+    tickets: any[];
+    loadingTickets: boolean;
 
     // Analytics States
     analytics: AnalyticsType;
@@ -70,7 +74,7 @@ interface InboxState {
     setUploading: (uploading: boolean) => void;
     setDocuments: (documents: any[]) => void;
     setSidebarOpen: (sidebarOpen: boolean) => void;
-    setActiveTab: (tab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge') => void;
+    setActiveTab: (tab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge' | 'tickets') => void;
     setSession: (session: any) => void;
     setAnalytics: (analytics: AnalyticsType) => void;
     setLoadingAnalytics: (loading: boolean) => void;
@@ -122,6 +126,12 @@ interface InboxState {
     handleUpdateConversation: (id: string, updates: { title?: string; isBookmarked?: boolean }) => Promise<void>;
     // Document Actions
     handleUpdateDocumentPublicStatus: (docId: string, isPublicArticle: boolean) => Promise<void>;
+
+    // Ticket Actions
+    fetchTickets: () => Promise<void>;
+    handleCreateTicket: (payload: { title: string; description?: string; priority?: string; status?: string; conversationId?: string | null; assignedToId?: string | null }) => Promise<any>;
+    handleUpdateTicket: (id: string, updates: { title?: string; description?: string; status?: string; priority?: string; assignedToId?: string | null; conversationId?: string | null }) => Promise<void>;
+    handleDeleteTicket: (id: string) => Promise<void>;
 }
 
 export const useInboxStore = create<InboxState>((set, get) => ({
@@ -138,6 +148,8 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     sidebarOpen: true,
     activeTab: 'inbox',
     session: null,
+    tickets: [],
+    loadingTickets: false,
 
     // Analytics States
     analytics: {
@@ -193,6 +205,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
     setActiveTab: (activeTab) => set({ activeTab }),
     setSession: (session) => set({ session }),
+    setTickets: (tickets: any[]) => set({ tickets }),
     setAnalytics: (analytics) => set({ analytics }),
     setLoadingAnalytics: (loadingAnalytics) => set({ loadingAnalytics }),
     setEmbedCodeCopied: (embedCodeCopied) => set({ embedCodeCopied }),
@@ -779,6 +792,114 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         } catch (e) {
             console.error(e);
             toast.error('Failed to delete conversation');
+        }
+    },
+
+    fetchTickets: async () => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        set({ loadingTickets: true });
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}/tickets`, {
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set({ tickets: data.tickets || [] });
+            }
+        } catch (e) {
+            console.error("Error fetching tickets:", e);
+        } finally {
+            set({ loadingTickets: false });
+        }
+    },
+
+    handleCreateTicket: async (payload) => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/tickets`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...payload, chatbotId: chatbot.id }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                toast.success("Ticket created successfully!");
+                await get().fetchTickets();
+                if (payload.conversationId) {
+                    await get().fetchInboxConversations();
+                }
+                return data.ticket;
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to create ticket");
+            }
+        } catch (e) {
+            console.error("Error creating ticket:", e);
+            toast.error("Failed to create ticket");
+        }
+    },
+
+    handleUpdateTicket: async (id, updates) => {
+        const previousTickets = get().tickets;
+        set((state) => ({
+            tickets: state.tickets.map((t) => (t.id === id ? { ...t, ...updates } : t))
+        }));
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/tickets/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updates),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set((state) => ({
+                    tickets: state.tickets.map((t) => (t.id === id ? data.ticket : t))
+                }));
+                await get().fetchInboxConversations();
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to update ticket");
+                set({ tickets: previousTickets });
+            }
+        } catch (e) {
+            console.error("Error updating ticket:", e);
+            toast.error("Failed to update ticket");
+            set({ tickets: previousTickets });
+        }
+    },
+
+    handleDeleteTicket: async (id) => {
+        const previousTickets = get().tickets;
+        set((state) => ({
+            tickets: state.tickets.filter((t) => t.id !== id)
+        }));
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/tickets/${id}`, {
+                method: 'DELETE',
+                credentials: 'include',
+            });
+            if (res.ok) {
+                toast.success("Ticket deleted successfully");
+                await get().fetchInboxConversations();
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to delete ticket");
+                set({ tickets: previousTickets });
+            }
+        } catch (e) {
+            console.error("Error deleting ticket:", e);
+            toast.error("Failed to delete ticket");
+            set({ tickets: previousTickets });
         }
     }
 }));

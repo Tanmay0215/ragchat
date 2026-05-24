@@ -17,7 +17,7 @@ app.use(cors({
     ? [process.env.WEB_URL || 'http://localhost:3000', process.env.WIDGET_URL || 'http://localhost:5173']
     : true, // Allow all origins in development
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 

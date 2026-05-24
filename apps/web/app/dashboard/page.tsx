@@ -12,6 +12,7 @@ import OrganizationTab from '@/components/dashboard/OrganizationTab';
 import AnalyticsTab from '@/components/dashboard/AnalyticsTab';
 import SettingsTab from '@/components/dashboard/SettingsTab';
 import KnowledgeBaseTab from '@/components/dashboard/KnowledgeBaseTab';
+import TicketsTab from '@/components/dashboard/TicketsTab';
 import { useInboxStore } from '@/components/dashboard/inboxStore';
 import Script from 'next/script';
 
@@ -99,6 +100,10 @@ export default function Dashboard() {
 
                 {activeTab === 'knowledge' && (
                     <KnowledgeBaseTab />
+                )}
+
+                {activeTab === 'tickets' && (
+                    <TicketsTab />
                 )}
             </main>
 

@@ -1,8 +1,7 @@
 "use client";
-import React from 'react';
 import { 
     ChevronLeft, Inbox, Users, 
-    BarChart3, Settings, LogOut, Bot, Database 
+    BarChart3, Settings, LogOut, Bot, Database, Trello
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useInboxStore } from './inboxStore';
@@ -69,6 +68,15 @@ export default function Sidebar() {
                             )}
                         </div>
                     )}
+                </Button>
+
+                <Button
+                    variant={activeTab === 'tickets' ? 'secondary' : 'ghost'}
+                    className="w-full justify-start hover:bg-muted"
+                    onClick={() => setActiveTab('tickets')}
+                >
+                    <Trello size={18} className="mr-2 text-rose-500" />
+                    {sidebarOpen && <span>Tickets Board</span>}
                 </Button>
 
                 <Button

@@ -43,7 +43,8 @@ export const getConversations = async (req: AuthRequest, res: any) => {
         },
         assignedTo: {
             columns: { id: true, name: true, email: true }
-        }
+        },
+        tickets: true
       }
     });
     
@@ -67,7 +68,7 @@ export const getConversationMessages = async (req: AuthRequest, res: any) => {
     
     const conversation = await db.query.conversation.findFirst({
       where: eq(schema.conversation.id, id as string),
-      with: { chatbot: true }
+      with: { chatbot: true, tickets: true }
     });
     
     if (!conversation) return res.status(404).json({ error: 'Conversation not found' });
@@ -207,7 +208,20 @@ export const updateConversation = async (req: AuthRequest, res: any) => {
       .where(eq(schema.conversation.id, id))
       .returning();
 
-    res.json({ success: true, conversation: updatedConversation });
+    const fullConversation = await db.query.conversation.findFirst({
+      where: eq(schema.conversation.id, id),
+      with: {
+        messages: {
+            columns: { id: true }
+        },
+        assignedTo: {
+            columns: { id: true, name: true, email: true }
+        },
+        tickets: true
+      }
+    });
+
+    res.json({ success: true, conversation: fullConversation });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to update conversation' });

@@ -143,6 +143,7 @@ export const chatbotRelations = relations(chatbot, ({ one, many }) => ({
   }),
   conversations: many(conversation),
   messages: many(message),
+  tickets: many(ticket),
 }));
 
 export const conversationRelations = relations(conversation, ({ one, many }) => ({
@@ -155,6 +156,7 @@ export const conversationRelations = relations(conversation, ({ one, many }) => 
     references: [user.id],
   }),
   messages: many(message),
+  tickets: many(ticket),
 }));
 
 export const messageRelations = relations(message, ({ one }) => ({
@@ -204,3 +206,32 @@ export const documentChunkRelations = relations(documentChunk, ({ one }) => ({
   document: one(document, { fields: [documentChunk.documentId], references: [document.id] }),
   chatbot: one(chatbot, { fields: [documentChunk.chatbotId], references: [chatbot.id] }),
 }));
+
+export const ticket = pgTable("Ticket", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status").default("todo").notNull(), // 'todo' | 'in_progress' | 'done'
+  priority: text("priority").default("medium").notNull(), // 'low' | 'medium' | 'high'
+  chatbotId: text("chatbotId").notNull().references(() => chatbot.id, { onDelete: "cascade" }),
+  conversationId: text("conversationId").references(() => conversation.id, { onDelete: "set null" }),
+  assignedToId: text("assignedToId").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
+});
+
+export const ticketRelations = relations(ticket, ({ one }) => ({
+  chatbot: one(chatbot, {
+    fields: [ticket.chatbotId],
+    references: [chatbot.id],
+  }),
+  conversation: one(conversation, {
+    fields: [ticket.conversationId],
+    references: [conversation.id],
+  }),
+  assignedTo: one(user, {
+    fields: [ticket.assignedToId],
+    references: [user.id],
+  }),
+}));
+
