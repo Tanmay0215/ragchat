@@ -30,7 +30,7 @@ export default function AnalyticsTab() {
 
     return (
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-muted/10">
-            <div className="max-w-4xl mx-auto space-y-6">
+            <div className="max-w-7xl mx-auto space-y-6">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight mb-1">Analytics Dashboard</h1>
                     <p className="text-xs text-muted-foreground font-medium">Monitor performance, token metrics, and user conversations.</p>

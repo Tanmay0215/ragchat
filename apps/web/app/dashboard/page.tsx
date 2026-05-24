@@ -5,13 +5,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/lib/auth-client';
 
 // Import Broken Down Subcomponents
-import SetupScreen from '@/components/dashboard/SetupScreen';
 import Sidebar from '@/components/dashboard/Sidebar';
 import InboxTab from '@/components/dashboard/InboxTab';
 import OrganizationTab from '@/components/dashboard/OrganizationTab';
 import AnalyticsTab from '@/components/dashboard/AnalyticsTab';
 import SettingsTab from '@/components/dashboard/SettingsTab';
 import KnowledgeBaseTab from '@/components/dashboard/KnowledgeBaseTab';
+import TicketsTab from '@/components/dashboard/TicketsTab';
+import BookingsTab from '@/components/dashboard/BookingsTab';
 import { useInboxStore } from '@/components/dashboard/inboxStore';
 import Script from 'next/script';
 
@@ -46,8 +47,15 @@ export default function Dashboard() {
         }
     }, [session, fetchChatbot, setSession]);
 
-    // Initial Loading Skeleton Screen
-    if (loading || authPending || hasBot === null) {
+    // Redirect to onboarding if no chatbot is configured
+    useEffect(() => {
+        if (hasBot === false) {
+            router.push('/onboarding');
+        }
+    }, [hasBot, router]);
+
+    // Initial Loading Skeleton Screen (rendered while fetching or redirecting)
+    if (loading || authPending || hasBot === null || hasBot === false) {
         return (
             <div className="flex h-screen bg-background">
                 <div className="w-64 border-r p-6 space-y-4 shrink-0 bg-card">
@@ -63,13 +71,6 @@ export default function Dashboard() {
                     <Skeleton className="h-[400px] w-full animate-pulse" />
                 </div>
             </div>
-        );
-    }
-
-    // ONBOARDING SETUP: Show when no chatbot is configured
-    if (hasBot === false) {
-        return (
-            <SetupScreen />
         );
     }
 
@@ -99,6 +100,14 @@ export default function Dashboard() {
 
                 {activeTab === 'knowledge' && (
                     <KnowledgeBaseTab />
+                )}
+
+                {activeTab === 'tickets' && (
+                    <TicketsTab />
+                )}
+
+                {activeTab === 'bookings' && (
+                    <BookingsTab />
                 )}
             </main>
 

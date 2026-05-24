@@ -135,6 +135,42 @@ export const getOrganizationMembers = async (req: AuthRequest, res: any) => {
   }
 };
 
+export const deleteOrganization = async (req: AuthRequest, res: any) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+    const id = req.params.id as string;
+
+    const myMembership = await db.query.organizationMember.findFirst({
+      where: and(
+        eq(schema.organizationMember.organizationId, id), 
+        eq(schema.organizationMember.userId, req.user.id)
+      )
+    });
+
+    if (!myMembership || myMembership.role !== 'owner') {
+      return res.status(403).json({ error: 'Forbidden: Only owners can delete the organization' });
+    }
+
+    // First unlink any chatbots
+    await db.update(schema.chatbot)
+      .set({ organizationId: null })
+      .where(eq(schema.chatbot.organizationId, id));
+
+    // Delete members
+    await db.delete(schema.organizationMember)
+      .where(eq(schema.organizationMember.organizationId, id));
+
+    // Delete organization
+    await db.delete(schema.organization)
+      .where(eq(schema.organization.id, id));
+
+    res.json({ success: true });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to delete organization' });
+  }
+};
+
 export const updateChatbotOrganization = async (req: AuthRequest, res: any) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });

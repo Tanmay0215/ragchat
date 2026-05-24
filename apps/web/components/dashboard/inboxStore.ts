@@ -14,6 +14,8 @@ interface AnalyticsType {
     messageCount: number;
 }
 
+type ActiveTab = 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge' | 'tickets' | 'bookings';
+
 interface InboxState {
     // Top-level Dashboard States
     chatbot: any | null;
@@ -26,8 +28,13 @@ interface InboxState {
     uploading: boolean;
     documents: any[];
     sidebarOpen: boolean;
-    activeTab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge';
+    activeTab: ActiveTab;
     session: any | null;
+    tickets: any[];
+    loadingTickets: boolean;
+    bookings: any[];
+    loadingBookings: boolean;
+    availabilities: any[];
 
     // Analytics States
     analytics: AnalyticsType;
@@ -48,6 +55,7 @@ interface InboxState {
     setupName: string;
     setupFiles: File[];
     setupLink: string;
+    setupTemplates: string[];
     setupLoading: boolean;
 
     // Inbox States
@@ -70,7 +78,7 @@ interface InboxState {
     setUploading: (uploading: boolean) => void;
     setDocuments: (documents: any[]) => void;
     setSidebarOpen: (sidebarOpen: boolean) => void;
-    setActiveTab: (tab: 'analytics' | 'settings' | 'inbox' | 'organization' | 'knowledge') => void;
+    setActiveTab: (tab: ActiveTab) => void;
     setSession: (session: any) => void;
     setAnalytics: (analytics: AnalyticsType) => void;
     setLoadingAnalytics: (loading: boolean) => void;
@@ -85,6 +93,7 @@ interface InboxState {
     setSetupName: (val: string) => void;
     setSetupFiles: (files: File[]) => void;
     setSetupLink: (link: string) => void;
+    setSetupTemplates: (templates: string[]) => void;
 
     // Inbox Setters
     setInboxCurrentConvId: (id: string | null) => void;
@@ -110,6 +119,7 @@ interface InboxState {
     handleLinkOrganization: (orgId: string | null) => Promise<void>;
     handleCreateOrganization: (e?: React.FormEvent) => Promise<void>;
     handleJoinOrganization: (e?: React.FormEvent) => Promise<void>;
+    handleDeleteOrganization: (orgId: string) => Promise<void>;
 
     // Inbox Actions
     fetchInboxConversations: () => Promise<void>;
@@ -122,6 +132,17 @@ interface InboxState {
     handleUpdateConversation: (id: string, updates: { title?: string; isBookmarked?: boolean }) => Promise<void>;
     // Document Actions
     handleUpdateDocumentPublicStatus: (docId: string, isPublicArticle: boolean) => Promise<void>;
+
+    // Ticket Actions
+    fetchTickets: () => Promise<void>;
+    handleCreateTicket: (payload: { title: string; description?: string; priority?: string; status?: string; conversationId?: string | null; assignedToId?: string | null }) => Promise<any>;
+    handleUpdateTicket: (id: string, updates: { title?: string; description?: string; status?: string; priority?: string; assignedToId?: string | null; conversationId?: string | null }) => Promise<void>;
+    handleDeleteTicket: (id: string) => Promise<void>;
+    fetchBookings: () => Promise<void>;
+    handleCreateBooking: (payload: { title: string; customerName: string; customerEmail: string; startTime: string; endTime: string; conversationId?: string | null; assignedToId?: string | null; status?: string }) => Promise<any>;
+    handleUpdateBooking: (id: string, updates: { title?: string; customerName?: string; customerEmail?: string; startTime?: string; endTime?: string; status?: string; assignedToId?: string | null; conversationId?: string | null }) => Promise<void>;
+    handleDeleteBooking: (id: string) => Promise<void>;
+    handleSaveAvailability: (slots: Array<{ dayOfWeek: number; slotStart: string; slotEnd: string }>) => Promise<void>;
 }
 
 export const useInboxStore = create<InboxState>((set, get) => ({
@@ -138,6 +159,11 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     sidebarOpen: true,
     activeTab: 'inbox',
     session: null,
+    tickets: [],
+    loadingTickets: false,
+    bookings: [],
+    loadingBookings: false,
+    availabilities: [],
 
     // Analytics States
     analytics: {
@@ -169,6 +195,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setupName: '',
     setupFiles: [],
     setupLink: '',
+    setupTemplates: [],
     setupLoading: false,
 
     // Inbox States
@@ -193,6 +220,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
     setActiveTab: (activeTab) => set({ activeTab }),
     setSession: (session) => set({ session }),
+    setTickets: (tickets: any[]) => set({ tickets }),
     setAnalytics: (analytics) => set({ analytics }),
     setLoadingAnalytics: (loadingAnalytics) => set({ loadingAnalytics }),
     setEmbedCodeCopied: (embedCodeCopied) => set({ embedCodeCopied }),
@@ -206,6 +234,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setSetupName: (setupName) => set({ setupName }),
     setSetupFiles: (setupFiles) => set({ setupFiles }),
     setSetupLink: (setupLink) => set({ setupLink }),
+    setSetupTemplates: (setupTemplates) => set({ setupTemplates }),
 
     // Inbox Setters
     setInboxCurrentConvId: (id) => set({ inboxCurrentConvId: id }),
@@ -289,11 +318,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
 
     handleSetupSubmit: async (e) => {
         if (e) e.preventDefault();
-        const { setupFiles, setupName, setupLink } = get();
-        if (setupFiles.length === 0 && !setupLink.trim()) {
-            toast.error("Please select at least one file or enter a link");
-            return;
-        }
+        const { setupFiles, setupName, setupLink, setupTemplates } = get();
         set({ setupLoading: true });
 
         const formData = new FormData();
@@ -304,6 +329,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
             formData.append('link', setupLink.trim());
         }
         formData.append('name', setupName.trim() || 'My Support Assistant');
+        formData.append('starterTemplates', JSON.stringify(setupTemplates));
 
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -607,6 +633,30 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         }
     },
 
+    handleDeleteOrganization: async (orgId: string) => {
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/organizations/${orgId}`, {
+                method: 'DELETE',
+                credentials: 'include',
+            });
+            if (res.ok) {
+                toast.success("Organization deleted successfully");
+                await get().fetchOrgsData();
+                const { chatbot } = get();
+                if (chatbot?.organizationId === orgId) {
+                     await get().handleLinkOrganization(null); // Unlink if currently active
+                }
+            } else {
+                const data = await res.json();
+                toast.error(data.error || 'Failed to delete organization');
+            }
+        } catch (e) {
+            console.error(e);
+            toast.error('An unexpected error occurred');
+        }
+    },
+
     // Inbox Actions
     fetchInboxConversations: async () => {
         const { chatbot } = get();
@@ -779,6 +829,251 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         } catch (e) {
             console.error(e);
             toast.error('Failed to delete conversation');
+        }
+    },
+
+    fetchTickets: async () => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        set({ loadingTickets: true });
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}/tickets`, {
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set({ tickets: data.tickets || [] });
+            }
+        } catch (e) {
+            console.error("Error fetching tickets:", e);
+        } finally {
+            set({ loadingTickets: false });
+        }
+    },
+
+    handleCreateTicket: async (payload) => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/tickets`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...payload, chatbotId: chatbot.id }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                toast.success("Ticket created successfully!");
+                await get().fetchTickets();
+                if (payload.conversationId) {
+                    await get().fetchInboxConversations();
+                }
+                return data.ticket;
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to create ticket");
+            }
+        } catch (e) {
+            console.error("Error creating ticket:", e);
+            toast.error("Failed to create ticket");
+        }
+    },
+
+    handleUpdateTicket: async (id, updates) => {
+        const previousTickets = get().tickets;
+        set((state) => ({
+            tickets: state.tickets.map((t) => (t.id === id ? { ...t, ...updates } : t))
+        }));
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/tickets/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updates),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set((state) => ({
+                    tickets: state.tickets.map((t) => (t.id === id ? data.ticket : t))
+                }));
+                await get().fetchInboxConversations();
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to update ticket");
+                set({ tickets: previousTickets });
+            }
+        } catch (e) {
+            console.error("Error updating ticket:", e);
+            toast.error("Failed to update ticket");
+            set({ tickets: previousTickets });
+        }
+    },
+
+    handleDeleteTicket: async (id) => {
+        const previousTickets = get().tickets;
+        set((state) => ({
+            tickets: state.tickets.filter((t) => t.id !== id)
+        }));
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/tickets/${id}`, {
+                method: 'DELETE',
+                credentials: 'include',
+            });
+            if (res.ok) {
+                toast.success("Ticket deleted successfully");
+                await get().fetchInboxConversations();
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to delete ticket");
+                set({ tickets: previousTickets });
+            }
+        } catch (e) {
+            console.error("Error deleting ticket:", e);
+            toast.error("Failed to delete ticket");
+            set({ tickets: previousTickets });
+        }
+    },
+
+    fetchBookings: async () => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        set({ loadingBookings: true });
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}/bookings`, {
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set({ 
+                    bookings: data.bookings || [],
+                    availabilities: data.availabilities || []
+                });
+            }
+        } catch (e) {
+            console.error("Error fetching bookings:", e);
+        } finally {
+            set({ loadingBookings: false });
+        }
+    },
+
+    handleCreateBooking: async (payload) => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/bookings`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...payload, chatbotId: chatbot.id }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                toast.success("Booking created successfully!");
+                await get().fetchBookings();
+                if (payload.conversationId) {
+                    await get().fetchInboxConversations();
+                }
+                return data.booking;
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to create booking");
+            }
+        } catch (e) {
+            console.error("Error creating booking:", e);
+            toast.error("Failed to create booking");
+        }
+    },
+
+    handleUpdateBooking: async (id, updates) => {
+        const previousBookings = get().bookings;
+        set((state) => ({
+            bookings: state.bookings.map((b) => (b.id === id ? { ...b, ...updates } : b))
+        }));
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/bookings/${id}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updates),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set((state) => ({
+                    bookings: state.bookings.map((b) => (b.id === id ? data.booking : b))
+                }));
+                await get().fetchInboxConversations();
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to update booking");
+                set({ bookings: previousBookings });
+            }
+        } catch (e) {
+            console.error("Error updating booking:", e);
+            toast.error("Failed to update booking");
+            set({ bookings: previousBookings });
+        }
+    },
+
+    handleDeleteBooking: async (id) => {
+        const previousBookings = get().bookings;
+        set((state) => ({
+            bookings: state.bookings.filter((b) => b.id !== id)
+        }));
+
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/bookings/${id}`, {
+                method: 'DELETE',
+                credentials: 'include',
+            });
+            if (res.ok) {
+                toast.success("Booking deleted successfully");
+                await get().fetchBookings();
+                await get().fetchInboxConversations();
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to delete booking");
+                set({ bookings: previousBookings });
+            }
+        } catch (e) {
+            console.error("Error deleting booking:", e);
+            toast.error("Failed to delete booking");
+            set({ bookings: previousBookings });
+        }
+    },
+
+    handleSaveAvailability: async (slots) => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/bookings/availability`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chatbotId: chatbot.id, slots }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set({ availabilities: data.availabilities || [] });
+                toast.success("Availability schedule saved!");
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to save availability");
+            }
+        } catch (e) {
+            console.error("Error saving availability:", e);
+            toast.error("Failed to save availability");
         }
     }
 }));

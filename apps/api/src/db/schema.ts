@@ -114,6 +114,7 @@ export const message = pgTable("Message", {
 export const userRelations = relations(user, ({ many }) => ({
   chatbots: many(chatbot),
   organizationMemberships: many(organizationMember),
+  availabilities: many(bookingAvailability),
 }));
 
 export const organizationRelations = relations(organization, ({ many }) => ({
@@ -143,6 +144,9 @@ export const chatbotRelations = relations(chatbot, ({ one, many }) => ({
   }),
   conversations: many(conversation),
   messages: many(message),
+  tickets: many(ticket),
+  bookings: many(booking),
+  availabilities: many(bookingAvailability),
 }));
 
 export const conversationRelations = relations(conversation, ({ one, many }) => ({
@@ -155,6 +159,8 @@ export const conversationRelations = relations(conversation, ({ one, many }) => 
     references: [user.id],
   }),
   messages: many(message),
+  tickets: many(ticket),
+  bookings: many(booking),
 }));
 
 export const messageRelations = relations(message, ({ one }) => ({
@@ -204,3 +210,85 @@ export const documentChunkRelations = relations(documentChunk, ({ one }) => ({
   document: one(document, { fields: [documentChunk.documentId], references: [document.id] }),
   chatbot: one(chatbot, { fields: [documentChunk.chatbotId], references: [chatbot.id] }),
 }));
+
+export const ticket = pgTable("Ticket", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  title: text("title").notNull(),
+  description: text("description"),
+  status: text("status").default("todo").notNull(), // 'todo' | 'in_progress' | 'done'
+  priority: text("priority").default("medium").notNull(), // 'low' | 'medium' | 'high'
+  chatbotId: text("chatbotId").notNull().references(() => chatbot.id, { onDelete: "cascade" }),
+  conversationId: text("conversationId").references(() => conversation.id, { onDelete: "set null" }),
+  assignedToId: text("assignedToId").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
+});
+
+export const ticketRelations = relations(ticket, ({ one }) => ({
+  chatbot: one(chatbot, {
+    fields: [ticket.chatbotId],
+    references: [chatbot.id],
+  }),
+  conversation: one(conversation, {
+    fields: [ticket.conversationId],
+    references: [conversation.id],
+  }),
+  assignedTo: one(user, {
+    fields: [ticket.assignedToId],
+    references: [user.id],
+  }),
+}));
+
+export const booking = pgTable("Booking", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  title: text("title").notNull(),
+  customerName: text("customerName").notNull(),
+  customerEmail: text("customerEmail").notNull(),
+  startTime: timestamp("startTime", { precision: 3, mode: 'date' }).notNull(),
+  endTime: timestamp("endTime", { precision: 3, mode: 'date' }).notNull(),
+  status: text("status").default("pending").notNull(), // 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'google_busy'
+  chatbotId: text("chatbotId").notNull().references(() => chatbot.id, { onDelete: "cascade" }),
+  conversationId: text("conversationId").references(() => conversation.id, { onDelete: "set null" }),
+  assignedToId: text("assignedToId").references(() => user.id, { onDelete: "set null" }),
+  isGoogleEvent: boolean("isGoogleEvent").default(false).notNull(),
+  createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
+});
+
+export const bookingAvailability = pgTable("BookingAvailability", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("userId").notNull().references(() => user.id, { onDelete: "cascade" }),
+  chatbotId: text("chatbotId").notNull().references(() => chatbot.id, { onDelete: "cascade" }),
+  dayOfWeek: integer("dayOfWeek").notNull(), // 0 = Sunday, 6 = Saturday
+  slotStart: text("slotStart").notNull(), // e.g. "09:00"
+  slotEnd: text("slotEnd").notNull(), // e.g. "17:00"
+  createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
+});
+
+export const bookingRelations = relations(booking, ({ one }) => ({
+  chatbot: one(chatbot, {
+    fields: [booking.chatbotId],
+    references: [chatbot.id],
+  }),
+  conversation: one(conversation, {
+    fields: [booking.conversationId],
+    references: [conversation.id],
+  }),
+  assignedTo: one(user, {
+    fields: [booking.assignedToId],
+    references: [user.id],
+  }),
+}));
+
+export const bookingAvailabilityRelations = relations(bookingAvailability, ({ one }) => ({
+  user: one(user, {
+    fields: [bookingAvailability.userId],
+    references: [user.id],
+  }),
+  chatbot: one(chatbot, {
+    fields: [bookingAvailability.chatbotId],
+    references: [chatbot.id],
+  }),
+}));
+

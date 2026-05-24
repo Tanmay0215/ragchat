@@ -35,6 +35,15 @@ export function App() {
   const [status, setStatus] = useState<'open' | 'closed'>('open');
   const [unreadCount, setUnreadCount] = useState<number>(0);
 
+  // Booking states
+  const [availableSlots, setAvailableSlots] = useState<any[]>([]);
+  const [selectedDates, setSelectedDates] = useState<Record<string, string>>({});
+  const [selectedSlots, setSelectedSlots] = useState<Record<string, any>>({});
+  const [bookingNames, setBookingNames] = useState<Record<string, string>>({});
+  const [bookingEmails, setBookingEmails] = useState<Record<string, string>>({});
+  const [completedBookings, setCompletedBookings] = useState<Record<string, boolean>>({});
+  const [submittingBookings, setSubmittingBookings] = useState<Record<string, boolean>>({});
+
   // Wait for config to be available and listen for updates
   useEffect(() => {
     // @ts-ignore
@@ -191,6 +200,23 @@ export function App() {
 
     return () => clearInterval(pollInterval);
   }, [isOpen, conversationId, config]);
+
+  // Load available slots on widget load
+  useEffect(() => {
+    if (!config || !isOpen) return;
+    const fetchSlots = async () => {
+      try {
+        const res = await fetch(`${config.apiHost}/api/public/chatbots/${config.chatbotId}/availability`);
+        if (res.ok) {
+          const data = await res.json();
+          setAvailableSlots(data.slots || []);
+        }
+      } catch (e) {
+        console.error("Error loading availability slots:", e);
+      }
+    };
+    fetchSlots();
+  }, [config, isOpen]);
 
   if (!config) {
     return null;
@@ -432,6 +458,240 @@ export function App() {
     }
   };
 
+  const renderScheduler = (msgId: string) => {
+    const isCompleted = completedBookings[msgId];
+    const isSubmitting = submittingBookings[msgId];
+    const selectedDate = selectedDates[msgId] || '';
+    const selectedSlot = selectedSlots[msgId] || null;
+    const nameVal = bookingNames[msgId] || '';
+    const emailVal = bookingEmails[msgId] || '';
+
+    if (isCompleted) {
+      return (
+        <div style={{
+          marginTop: '10px',
+          padding: '12px',
+          background: '#ecfdf5',
+          border: '1px solid #a7f3d0',
+          borderRadius: '12px',
+          color: '#065f46',
+          fontSize: '10px',
+          fontWeight: 'bold',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          <span style={{ fontSize: '14px' }}>📅</span>
+          <span>Appointment successfully booked! Thank you.</span>
+        </div>
+      );
+    }
+
+    if (availableSlots.length === 0) {
+      return (
+        <div style={{ marginTop: '10px', fontSize: '9px', color: '#64748b', fontStyle: 'italic' }}>
+          No available appointment slots at this time. Please try again later.
+        </div>
+      );
+    }
+
+    // Group slots by date
+    const slotsByDate: Record<string, any[]> = {};
+    availableSlots.forEach(slot => {
+      const dateStr = new Date(slot.startTime).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
+      });
+      if (!slotsByDate[dateStr]) slotsByDate[dateStr] = [];
+      slotsByDate[dateStr].push(slot);
+    });
+
+    const dates = Object.keys(slotsByDate);
+    const activeDate = selectedDate || dates[0] || '';
+    const activeSlots = slotsByDate[activeDate] || [];
+
+    const handleSelectDate = (d: string) => {
+      setSelectedDates(prev => ({ ...prev, [msgId]: d }));
+      setSelectedSlots(prev => ({ ...prev, [msgId]: null }));
+    };
+
+    const handleSelectSlot = (slot: any) => {
+      setSelectedSlots(prev => ({ ...prev, [msgId]: slot }));
+    };
+
+    const handleConfirmBooking = async () => {
+      if (!nameVal.trim() || !emailVal.trim() || !selectedSlot) {
+        alert("Please fill in your name, email, and choose a time slot.");
+        return;
+      }
+      
+      setSubmittingBookings(prev => ({ ...prev, [msgId]: true }));
+      try {
+        const res = await fetch(`${config.apiHost}/api/public/chatbots/${config.chatbotId}/bookings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: 'Consultation Chat Call',
+            customerName: nameVal,
+            customerEmail: emailVal,
+            startTime: selectedSlot.startTime,
+            endTime: selectedSlot.endTime,
+            conversationId: conversationIdRef.current
+          })
+        });
+
+        if (res.ok) {
+          setCompletedBookings(prev => ({ ...prev, [msgId]: true }));
+          // Reload conversation history to fetch system notification messages
+          setTimeout(async () => {
+            if (conversationIdRef.current) {
+              await loadConversationHistory(conversationIdRef.current);
+            }
+          }, 800);
+        } else {
+          alert("Failed to submit booking slot. Please select another slot.");
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setSubmittingBookings(prev => ({ ...prev, [msgId]: false }));
+      }
+    };
+
+    return (
+      <div className="widget-inline-scheduler" style={{
+        marginTop: '10px',
+        padding: '12px',
+        background: '#f8fafc',
+        border: '1px solid #e2e8f0',
+        borderRadius: '16px',
+        boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '10px',
+        textAlign: 'left'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px' }}>
+          <span style={{ fontSize: '14px' }}>📅</span>
+          <span style={{ fontWeight: 'extrabold', fontSize: '10px', color: '#1e293b' }}>Select Time Slot</span>
+        </div>
+
+        {/* Date chips */}
+        <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px', scrollbarWidth: 'none' }}>
+          {dates.map(d => (
+            <button
+              key={d}
+              type="button"
+              onClick={() => handleSelectDate(d)}
+              style={{
+                padding: '4px 8px',
+                borderRadius: '8px',
+                border: d === activeDate ? '1px solid #4f46e5' : '1px solid #e2e8f0',
+                background: d === activeDate ? '#4f46e5' : 'white',
+                color: d === activeDate ? 'white' : '#475569',
+                fontSize: '8px',
+                fontWeight: 'bold',
+                whiteSpace: 'nowrap',
+                cursor: 'pointer'
+              }}
+            >
+              {d}
+            </button>
+          ))}
+        </div>
+
+        {/* Time slots */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+          {activeSlots.map((slot, sIdx) => {
+            const isSelected = selectedSlot && selectedSlot.startTime === slot.startTime;
+            const timeLabel = new Date(slot.startTime).toLocaleTimeString(undefined, {
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+            return (
+              <button
+                key={sIdx}
+                type="button"
+                onClick={() => handleSelectSlot(slot)}
+                style={{
+                  padding: '6px 4px',
+                  borderRadius: '8px',
+                  border: isSelected ? '1px solid #4f46e5' : '1px solid #e2e8f0',
+                  background: isSelected ? '#4f46e5' : 'white',
+                  color: isSelected ? 'white' : '#334155',
+                  fontSize: '9px',
+                  fontWeight: 'semibold',
+                  cursor: 'pointer',
+                  textAlign: 'center'
+                }}
+              >
+                {timeLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Confirm form */}
+        {selectedSlot && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '8px', animation: 'fade-in 0.2s' }}>
+            <div style={{ display: 'flex', gap: '6px' }}>
+              <input
+                type="text"
+                placeholder="Name"
+                value={nameVal}
+                onInput={e => setBookingNames(prev => ({ ...prev, [msgId]: e.currentTarget.value }))}
+                style={{
+                  width: '50%',
+                  padding: '6px 8px',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  fontSize: '9px',
+                  outline: 'none',
+                  background: 'white'
+                }}
+              />
+              <input
+                type="email"
+                placeholder="Email"
+                value={emailVal}
+                onInput={e => setBookingEmails(prev => ({ ...prev, [msgId]: e.currentTarget.value }))}
+                style={{
+                  width: '50%',
+                  padding: '6px 8px',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  fontSize: '9px',
+                  outline: 'none',
+                  background: 'white'
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleConfirmBooking}
+              disabled={isSubmitting || !nameVal.trim() || !emailVal.trim()}
+              style={{
+                width: '100%',
+                padding: '8px',
+                borderRadius: '8px',
+                border: 'none',
+                background: '#4f46e5',
+                color: 'white',
+                fontSize: '9px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                opacity: isSubmitting || !nameVal.trim() || !emailVal.trim() ? 0.6 : 1
+              }}
+            >
+              {isSubmitting ? 'Scheduling...' : 'Confirm Appointment'}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const sendMessage = async (e: Event) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
@@ -572,10 +832,13 @@ export function App() {
                         <span></span>
                       </div>
                     ) : (
-                      <div 
-                        className="message-text"
-                        dangerouslySetInnerHTML={{ __html: marked.parse(message.content) as string }}
-                      />
+                      <>
+                        <div 
+                          className="message-text"
+                          dangerouslySetInnerHTML={{ __html: marked.parse(message.content.replace(/\[BOOKING_?WIDGET\]/gi, '').trim()) as string }}
+                        />
+                        {!isUser && /\[BOOKING_?WIDGET\]/i.test(message.content) && renderScheduler(message.id)}
+                      </>
                     )}
                   </div>
                 </div>
@@ -597,7 +860,6 @@ export function App() {
           
           {mode === 'ai' && status !== 'closed' && (
             <div className="chat-human-handoff-bar">
-              <span>Need more help?</span>
               <button onClick={handleTalkToHuman} className="chat-human-handoff-btn">
                 Talk to a human
               </button>

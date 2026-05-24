@@ -1,5 +1,13 @@
 import express from 'express';
-import { getPublicChatbot, getPublicConversationMessages, getPublicArticles, getPublicArticle, requestHumanAgent } from '../controllers/public.controller';
+import { 
+  getPublicChatbot, 
+  getPublicConversationMessages, 
+  getPublicArticles, 
+  getPublicArticle, 
+  requestHumanAgent,
+  getPublicAvailability,
+  createPublicBooking
+} from '../controllers/public.controller';
 import { requireAuth } from '../middleware/auth';
 import { rateLimiter } from '../middleware/rateLimiter';
 import multer from 'multer';
@@ -14,5 +22,7 @@ router.get('/conversations/:id/messages', getPublicConversationMessages);
 router.get('/chatbots/:widgetId/articles', getPublicArticles);
 router.get('/articles/:articleId', getPublicArticle);
 router.post('/conversations/:id/request-human', chatRateLimiter, requestHumanAgent);
+router.get('/chatbots/:id/availability', getPublicAvailability);
+router.post('/chatbots/:id/bookings', createPublicBooking);
 
 export default router;

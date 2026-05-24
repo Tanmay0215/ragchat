@@ -2,22 +2,23 @@ import express from 'express';
 import { getChatbots, getChatbotById, updateChatbot, deleteChatbot, getChatbotAnalytics } from '../controllers/chatbots.controller';
 import { updateChatbotOrganization } from '../controllers/organizations.controller';
 import { getConversations, createConversation } from '../controllers/conversations.controller';
+import { getTicketsForChatbot } from '../controllers/tickets.controller';
+import { getBookingsForChatbot } from '../controllers/bookings.controller';
 import { requireAuth } from '../middleware/auth';
-import { rateLimiter } from '../middleware/rateLimiter';
-import multer from 'multer';
-
-const upload = multer({ dest: 'uploads/' });
-const chatRateLimiter = rateLimiter({ capacity: 10, refillRate: 10, interval: '1 m' });
 
 const router = express.Router();
+router.use(requireAuth)
 
-router.get('/', requireAuth, getChatbots);
-router.get('/:id', requireAuth, getChatbotById);
-router.put('/:id', requireAuth, updateChatbot);
-router.delete('/:id', requireAuth, deleteChatbot);
-router.get('/:id/analytics', requireAuth, getChatbotAnalytics);
-router.put('/:id/organization', requireAuth, updateChatbotOrganization);
-router.get('/:id/conversations', requireAuth, getConversations);
-router.post('/:id/conversations', requireAuth, createConversation);
+router.get('/', getChatbots);
+router.get('/:id', getChatbotById);
+
+router.put('/:id', updateChatbot);
+router.delete('/:id', deleteChatbot);
+router.get('/:id/analytics', getChatbotAnalytics);
+router.put('/:id/organization', updateChatbotOrganization);
+router.get('/:id/conversations', getConversations);
+router.post('/:id/conversations', createConversation);
+router.get('/:id/tickets', getTicketsForChatbot);
+router.get('/:id/bookings', getBookingsForChatbot);
 
 export default router;

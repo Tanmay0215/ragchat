@@ -1,11 +1,9 @@
-import { Request, Response } from 'express';
 import { db } from '../db';
 import * as schema from '../db/schema';
-import { eq, desc, asc, and, sql } from 'drizzle-orm';
+import { eq, asc, and } from 'drizzle-orm';
 import { AuthRequest } from '../middleware/auth';
 import fs from 'fs';
-import { generateAnswerStream, generateSimpleChatStream, isSimpleMessage, generateConversationTitle } from '../services/gemini';
-import { processDocument, retrieveContext, processLink } from '../services/rag';
+import { processDocument, processLink } from '../services/rag';
 
 
 export const getChatbots = async (req: AuthRequest, res: any) => {
@@ -156,12 +154,8 @@ export const uploadLogo = async (req: AuthRequest, res: any) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
     
-    const { name, organizationId, link } = req.body; 
+    const { name, organizationId, link, starterTemplates } = req.body; 
     const files = req.files as Express.Multer.File[];
-
-    if ((!files || files.length === 0) && !link) {
-      return res.status(400).json({ error: 'No file or link provided' });
-    }
 
     // If providing organizationId, verify user is in that organization
     if (organizationId) {
@@ -200,6 +194,91 @@ export const uploadLogo = async (req: AuthRequest, res: any) => {
     // 3. Process link if provided
     if (link) {
       await processLink(newChatbot.id, link);
+    }
+
+    // 4. Process selected starter templates (FAQ, SLA, Privacy Summary)
+    let templatesArray: string[] = [];
+    if (starterTemplates) {
+      try {
+        templatesArray = typeof starterTemplates === 'string' 
+          ? JSON.parse(starterTemplates) 
+          : starterTemplates;
+      } catch (e) {
+        console.error("Error parsing starterTemplates:", e);
+      }
+    }
+
+    if (templatesArray && Array.isArray(templatesArray)) {
+      for (const templateId of templatesArray) {
+        let content = '';
+        let fileName = '';
+        
+        if (templateId === 'faq') {
+          fileName = 'Starter_Support_FAQ.txt';
+          content = `Frequently Asked Questions (FAQ)
+
+Q: What is your refund policy?
+A: We offer a full 100% refund within 30 days of purchase for any reason. Contact our support team to request a refund.
+
+Q: How can I reset my password?
+A: Click "Forgot Password" on the login screen, enter your email, and follow the link sent to you to set a new password.
+
+Q: What are your support hours?
+A: Our support team is available 24/7/365 via our interactive live chat widget and via email at support@company.com.
+
+Q: Do you offer a free trial?
+A: Yes! We provide a 14-day premium free trial on all plans. No credit card is required to sign up.`;
+        } else if (templateId === 'sla') {
+          fileName = 'Standard_Customer_SLA.txt';
+          content = `Service Level Agreement (SLA) Policy
+
+1. Response Times
+Our customer success team guarantees the following response windows:
+- Priority 1 (System Down / Critical): Under 1 hour response, 24/7.
+- Priority 2 (Major Functional issues): Under 4 hours response, 24/7.
+- Priority 3 (General inquiries / Billing): Under 12 hours response.
+
+2. Uptime Guarantee
+We target a 99.9% monthly uptime SLA. Service credits are issued if uptime drops below 99.9%.
+
+3. Maintenance
+Scheduled maintenance is run on Sunday mornings between 00:00 and 04:00 UTC with a minimum 48-hour notice.`;
+        } else if (templateId === 'privacy') {
+          fileName = 'Privacy_and_Data_Security.txt';
+          content = `Privacy and Data Security Guidelines
+
+1. Data Collection
+We collect account information (email, name) and chat transcripts solely to provide interactive customer support and improve response accuracy.
+
+2. Data Security
+All database records, documents, and transcripts are encrypted in transit via SSL/TLS and at rest using AES-256 standard encryption.
+
+3. Third-party Sharing
+We do not sell, rent, or lease your custom chat transcripts or corporate knowledge base to any third-party advertisers. All data processed via our Gemini models is strictly kept in private namespaces.`;
+        }
+
+        if (content && fileName) {
+          if (!fs.existsSync('uploads')) {
+            fs.mkdirSync('uploads');
+          }
+          const tempPath = `uploads/temp-${templateId}-${Date.now()}.txt`;
+          fs.writeFileSync(tempPath, content, 'utf-8');
+          
+          try {
+            await processDocument(newChatbot.id, tempPath, 'text/plain', fileName);
+          } catch (err) {
+            console.error(`Failed to process template ${templateId}:`, err);
+          } finally {
+            try {
+              if (fs.existsSync(tempPath)) {
+                fs.unlinkSync(tempPath);
+              }
+            } catch (e) {
+              console.error("Error unlinking temp template file:", e);
+            }
+          }
+        }
+      }
     }
 
     const chatbot = await db.query.chatbot.findFirst({

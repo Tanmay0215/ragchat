@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { 
-    Inbox, Send, CheckCircle2, Trash2, Star, Edit2, Check
+    Inbox, Send, CheckCircle2, Trash2, Star, Edit2, Check, Calendar
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,12 +42,22 @@ export default function InboxTab() {
         chatbot,
         session,
         fetchInboxConversations,
-        fetchInboxMessages
+        fetchInboxMessages,
+        handleCreateTicket,
+        handleUpdateTicket,
+        fetchTickets,
+        setActiveTab
     } = useInboxStore();
 
     const inboxMessagesEndRef = useRef<HTMLDivElement>(null);
     const [editingTitleId, setEditingTitleId] = useState<string | null>(null);
     const [editTitleValue, setEditTitleValue] = useState('');
+
+    const [showCreateModal, setShowCreateModal] = useState(false);
+    const [ticketTitle, setTicketTitle] = useState('');
+    const [ticketDesc, setTicketDesc] = useState('');
+    const [ticketPriority, setTicketPriority] = useState('medium');
+    const [ticketStatus, setTicketStatus] = useState('todo');
 
     // Initial and interval polling for conversations
     useEffect(() => {
@@ -84,6 +94,7 @@ export default function InboxTab() {
     });
 
     const activeInboxConversation = inboxConversations.find(c => c.id === inboxCurrentConvId);
+    const linkedTicket = activeInboxConversation?.tickets?.[0];
 
     return (
         <div className="flex-1 flex overflow-hidden bg-background">
@@ -162,60 +173,10 @@ export default function InboxTab() {
                                 }`}
                             >
                                 <div className="flex items-start justify-between mb-1.5">
-                                    {editingTitleId === c.id ? (
-                                        <div className="flex items-center gap-1 w-full mr-2" onClick={e => e.stopPropagation()}>
-                                            <Input
-                                                value={editTitleValue}
-                                                onChange={e => setEditTitleValue(e.target.value)}
-                                                onKeyDown={e => {
-                                                    if (e.key === 'Enter') {
-                                                        handleUpdateConversation(c.id, { title: editTitleValue });
-                                                        setEditingTitleId(null);
-                                                    } else if (e.key === 'Escape') {
-                                                        setEditingTitleId(null);
-                                                    }
-                                                }}
-                                                className="h-6 text-xs px-1"
-                                                autoFocus
-                                            />
-                                            <Button 
-                                                variant="ghost" 
-                                                size="icon" 
-                                                className="h-6 w-6 shrink-0" 
-                                                onClick={() => {
-                                                    handleUpdateConversation(c.id, { title: editTitleValue });
-                                                    setEditingTitleId(null);
-                                                }}
-                                            >
-                                                <Check size={12} className="text-emerald-500" />
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <h3 className="font-bold text-xs truncate max-w-[140px] flex items-center gap-1 group-hover:pr-6">
-                                            {c.title || `Chat with Guest`}
-                                            <Button 
-                                                variant="ghost" 
-                                                size="icon" 
-                                                className="h-4 w-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" 
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setEditTitleValue(c.title || '');
-                                                    setEditingTitleId(c.id);
-                                                }}
-                                            >
-                                                <Edit2 size={10} className="text-muted-foreground hover:text-foreground" />
-                                            </Button>
-                                        </h3>
-                                    )}
-                                    <span className="text-[10px] text-muted-foreground min-w-[50px] text-right font-medium flex items-center justify-end gap-1 shrink-0">
-                                        <Star 
-                                            size={12} 
-                                            className={`cursor-pointer ${c.isBookmarked ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground hover:text-yellow-400 opacity-0 group-hover:opacity-100'}`}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleUpdateConversation(c.id, { isBookmarked: !c.isBookmarked });
-                                            }}
-                                        />
+                                    <h3 className="font-bold text-xs truncate max-w-[170px] flex items-center gap-1">
+                                        {c.title || `Chat with Guest`}
+                                    </h3>
+                                    <span className="text-[10px] text-muted-foreground min-w-[50px] text-right font-medium shrink-0">
                                         {new Date(c.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     </span>
                                 </div>
@@ -302,11 +263,14 @@ export default function InboxTab() {
                                     const isAgent = msg.role === 'agent';
                                     const isSystem = msg.senderName === 'System';
 
+                                    const contentToRender = msg.content.replace('[BOOKING_WIDGET]', '').trim();
+                                    const hasWidget = msg.content.includes('[BOOKING_WIDGET]');
+
                                     if (isSystem) {
                                         return (
                                             <div key={msg.id} className="flex justify-center">
                                                 <span className="bg-muted border border-border px-3 py-1 rounded-full text-[10px] text-muted-foreground max-w-[80%] text-center">
-                                                    ℹ️ {msg.content}
+                                                    ℹ️ {contentToRender}
                                                 </span>
                                             </div>
                                         );
@@ -331,10 +295,17 @@ export default function InboxTab() {
                                                         : 'bg-violet-600 text-white rounded-tr-none'
                                             }`}>
                                                 {isUser ? (
-                                                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                                                    <p className="whitespace-pre-wrap">{contentToRender}</p>
                                                 ) : (
                                                     <div className="prose prose-xs prose-invert max-w-none [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_p]:my-1 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0.5 [&_h1]:text-sm [&_h2]:text-xs [&_h3]:text-xs [&_strong]:font-bold [&_code]:bg-white/20 [&_code]:px-1 [&_code]:rounded [&_pre]:bg-white/10 [&_pre]:p-2 [&_pre]:rounded [&_blockquote]:border-l-2 [&_blockquote]:border-white/40 [&_blockquote]:pl-2 [&_blockquote]:italic">
-                                                        <ReactMarkdown>{msg.content}</ReactMarkdown>
+                                                        {contentToRender && <ReactMarkdown>{contentToRender}</ReactMarkdown>}
+                                                        {hasWidget && (
+                                                            <div className="mt-3 p-3 bg-white/10 border border-white/20 rounded-xl flex flex-col items-center justify-center text-center shadow-sm">
+                                                                <Calendar size={20} className="mb-1 text-white opacity-90" />
+                                                                <p className="text-[10px] font-bold text-white">Interactive Booking Scheduler</p>
+                                                                <p className="text-[9px] text-white/70 mt-0.5">Widget rendered for customer</p>
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
@@ -382,7 +353,19 @@ export default function InboxTab() {
             {/* Column 3 - Right Telemetry Info Dashboard */}
             {activeInboxConversation && (
                 <div className="w-[240px] border-l bg-card flex flex-col p-4 space-y-4 shrink-0 text-xs overflow-y-auto">
-                    <h3 className="font-bold text-xs uppercase text-muted-foreground border-b pb-2 tracking-wide">Customer Profile</h3>
+                    <div className="flex items-center justify-between border-b pb-2">
+                        <h3 className="font-bold text-xs uppercase text-muted-foreground tracking-wide">Customer Profile</h3>
+                        <button
+                            onClick={() => handleUpdateConversation(activeInboxConversation.id, { isBookmarked: !activeInboxConversation.isBookmarked })}
+                            className="text-muted-foreground hover:text-yellow-400 focus:outline-none transition-colors p-1 rounded-md hover:bg-muted/50"
+                            title={activeInboxConversation.isBookmarked ? "Unstar conversation" : "Star conversation"}
+                        >
+                            <Star 
+                                size={14} 
+                                className={activeInboxConversation.isBookmarked ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"} 
+                            />
+                        </button>
+                    </div>
                     
                     <div className="space-y-3">
                         <div>
@@ -447,6 +430,74 @@ export default function InboxTab() {
                             </p>
                         </div>
 
+                        {/* Ticket Management Section */}
+                        <div className="border-t pt-3 mt-4 space-y-3">
+                            <p className="text-[10px] text-indigo-500 font-semibold uppercase tracking-wider">Ticketing</p>
+                            {linkedTicket ? (
+                                <div className="bg-indigo-50/55 dark:bg-indigo-950/15 border border-indigo-100 dark:border-indigo-950/50 rounded-xl p-3 space-y-2.5">
+                                    <div className="flex items-start justify-between gap-1">
+                                        <h4 className="font-bold text-xs truncate text-foreground pr-2" title={linkedTicket.title}>
+                                            🎫 {linkedTicket.title}
+                                        </h4>
+                                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 ${
+                                            linkedTicket.priority === 'high' 
+                                                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400' 
+                                                : linkedTicket.priority === 'medium' 
+                                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' 
+                                                    : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400'
+                                        }`}>
+                                            {linkedTicket.priority}
+                                        </span>
+                                    </div>
+                                    {linkedTicket.description && (
+                                        <p className="text-[10px] text-muted-foreground line-clamp-2">
+                                            {linkedTicket.description}
+                                        </p>
+                                    )}
+                                    <div className="space-y-1">
+                                        <label className="text-[9px] text-muted-foreground font-medium">Ticket Status</label>
+                                        <select
+                                            value={linkedTicket.status}
+                                            onChange={(e) => handleUpdateTicket(linkedTicket.id, { status: e.target.value })}
+                                            className="w-full text-[11px] h-7 px-2 border rounded bg-card outline-none focus:ring-1 focus:ring-indigo-500 border-indigo-100 dark:border-indigo-900/50"
+                                        >
+                                            <option value="todo">To Do</option>
+                                            <option value="in_progress">In Progress</option>
+                                            <option value="done">Done</option>
+                                        </select>
+                                    </div>
+                                    <Button 
+                                        variant="link" 
+                                        onClick={() => {
+                                            setActiveTab('tickets');
+                                            fetchTickets();
+                                        }}
+                                        className="text-[10px] h-6 p-0 text-indigo-600 hover:text-indigo-700 dark:text-indigo-400 font-semibold"
+                                    >
+                                        View on Kanban Board →
+                                    </Button>
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    <p className="text-[11px] text-muted-foreground italic">No ticket linked to this chat.</p>
+                                    <Button 
+                                        size="sm" 
+                                        onClick={() => {
+                                            setTicketTitle(activeInboxConversation.title || "Ticket: Chat with Guest");
+                                            const lastUserMsg = [...inboxMessages].reverse().find(m => m.role === 'user')?.content || "";
+                                            setTicketDesc(lastUserMsg);
+                                            setTicketPriority('medium');
+                                            setTicketStatus('todo');
+                                            setShowCreateModal(true);
+                                        }}
+                                        className="w-full text-[10px] h-8 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:text-indigo-400 dark:hover:bg-indigo-950/70 border border-indigo-200/50 dark:border-indigo-900/30 font-bold shadow-xs transition-colors"
+                                    >
+                                        Create Ticket from Chat
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+
                         <div className="border-t pt-3 mt-4 space-y-2">
                             <p className="text-[10px] text-red-500 font-semibold uppercase tracking-wider">Danger Zone</p>
                             <AlertDialog>
@@ -478,6 +529,103 @@ export default function InboxTab() {
                                 </AlertDialogContent>
                             </AlertDialog>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Create Ticket Modal Overlay */}
+            {showCreateModal && activeInboxConversation && (
+                <div className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center z-[999] select-none animate-fadeIn">
+                    <div className="bg-card border border-border w-[380px] rounded-2xl shadow-xl overflow-hidden animate-slideUp">
+                        <div className="p-4 border-b flex justify-between items-center bg-muted/10">
+                            <h3 className="font-extrabold text-sm text-foreground flex items-center gap-1.5">
+                                🎫 Save Chat as Ticket
+                            </h3>
+                            <button 
+                                onClick={() => setShowCreateModal(false)}
+                                className="text-muted-foreground hover:text-foreground text-xs font-bold"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <form onSubmit={async (e) => {
+                            e.preventDefault();
+                            if (!ticketTitle.trim()) return;
+                            await handleCreateTicket({
+                                title: ticketTitle.trim(),
+                                description: ticketDesc.trim(),
+                                priority: ticketPriority,
+                                status: ticketStatus,
+                                conversationId: activeInboxConversation.id,
+                                assignedToId: activeInboxConversation.assignedToId || null
+                            });
+                            setShowCreateModal(false);
+                        }} className="p-4 space-y-3">
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-bold text-muted-foreground uppercase">Ticket Title</label>
+                                <Input 
+                                    value={ticketTitle}
+                                    onChange={e => setTicketTitle(e.target.value)}
+                                    placeholder="Enter descriptive ticket title..."
+                                    className="text-xs h-8 border-indigo-100 focus-visible:ring-indigo-500 bg-background"
+                                    required
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-[10px] font-bold text-muted-foreground uppercase">Description</label>
+                                <textarea
+                                    value={ticketDesc}
+                                    onChange={e => setTicketDesc(e.target.value)}
+                                    placeholder="Enter additional description or context..."
+                                    className="w-full text-xs p-2 border rounded-md min-h-[70px] outline-none focus:ring-1 focus:ring-indigo-500 bg-background resize-none border-indigo-100 dark:border-indigo-900/50"
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Priority</label>
+                                    <select
+                                        value={ticketPriority}
+                                        onChange={e => setTicketPriority(e.target.value)}
+                                        className="w-full text-xs h-8 px-2 border rounded bg-background outline-none focus:ring-1 focus:ring-indigo-500 border-indigo-100 dark:border-indigo-900/50"
+                                    >
+                                        <option value="low">Low 🟢</option>
+                                        <option value="medium">Medium 🟡</option>
+                                        <option value="high">High 🔴</option>
+                                    </select>
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-[10px] font-bold text-muted-foreground uppercase">Initial Status</label>
+                                    <select
+                                        value={ticketStatus}
+                                        onChange={e => setTicketStatus(e.target.value)}
+                                        className="w-full text-xs h-8 px-2 border rounded bg-background outline-none focus:ring-1 focus:ring-indigo-500 border-indigo-100 dark:border-indigo-900/50"
+                                    >
+                                        <option value="todo">To Do</option>
+                                        <option value="in_progress">In Progress</option>
+                                        <option value="done">Done</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="pt-2 flex items-center justify-end gap-2">
+                                <Button 
+                                    type="button" 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    onClick={() => setShowCreateModal(false)}
+                                    className="text-xs h-8"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button 
+                                    type="submit" 
+                                    size="sm" 
+                                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-8"
+                                    disabled={!ticketTitle.trim()}
+                                >
+                                    Create Ticket
+                                </Button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}
