@@ -25,6 +25,7 @@ export function App() {
   useEffect(() => { isLoadingRef.current = isLoading; }, [isLoading]);
   const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const lastDispatchedMsgId = useRef<string | null>(null);
   const [config, setConfig] = useState<any>(null);
   const [chatbotData, setChatbotData] = useState<any>(null);
   
@@ -217,6 +218,74 @@ export function App() {
     };
     fetchSlots();
   }, [config, isOpen]);
+
+  // Listen for open/close/toggle/reset/update events from the SDK
+  useEffect(() => {
+    const handleOpen = () => setIsOpen(true);
+    const handleClose = () => setIsOpen(false);
+    const handleToggle = () => setIsOpen(prev => !prev);
+    const handleReset = () => handleResetChat();
+    const handleUpdateConfig = (e: Event) => {
+      const customEvent = e as CustomEvent;
+      if (customEvent.detail) {
+        setConfig((prev: any) => {
+          const updated = { ...prev, ...customEvent.detail };
+          // @ts-ignore
+          window.ragchatConfig = updated;
+          return updated;
+        });
+      }
+    };
+
+    window.addEventListener('ragchat:open', handleOpen);
+    window.addEventListener('ragchat:close', handleClose);
+    window.addEventListener('ragchat:toggle', handleToggle);
+    window.addEventListener('ragchat:reset', handleReset);
+    window.addEventListener('ragchat:update-config', handleUpdateConfig);
+
+    return () => {
+      window.removeEventListener('ragchat:open', handleOpen);
+      window.removeEventListener('ragchat:close', handleClose);
+      window.removeEventListener('ragchat:toggle', handleToggle);
+      window.removeEventListener('ragchat:reset', handleReset);
+      window.removeEventListener('ragchat:update-config', handleUpdateConfig);
+    };
+  }, [config]);
+
+  // Dispatch open/close events to parent page
+  useEffect(() => {
+    if (!config) return;
+    const eventName = isOpen ? 'ragchat:onOpen' : 'ragchat:onClose';
+    window.dispatchEvent(new CustomEvent(eventName, { detail: { chatbotId: config.chatbotId } }));
+  }, [isOpen, config]);
+
+  // Dispatch agent handoff events to parent page
+  useEffect(() => {
+    if (config && mode === 'human') {
+      window.dispatchEvent(new CustomEvent('ragchat:onAgentHandoff', { detail: { chatbotId: config.chatbotId } }));
+    }
+  }, [mode, config]);
+
+  // Dispatch message events to parent page (respecting streaming state)
+  useEffect(() => {
+    if (!config || messages.length === 0) return;
+    const lastMsg = messages[messages.length - 1];
+
+    if (lastMsg.id !== lastDispatchedMsgId.current) {
+      const isUser = lastMsg.role === 'user';
+      const isDoneStreaming = !isLoading;
+
+      if (isUser || isDoneStreaming) {
+        lastDispatchedMsgId.current = lastMsg.id;
+        window.dispatchEvent(new CustomEvent('ragchat:onMessage', {
+          detail: {
+            chatbotId: config.chatbotId,
+            message: lastMsg
+          }
+        }));
+      }
+    }
+  }, [messages, isLoading, config]);
 
   if (!config) {
     return null;
@@ -712,8 +781,67 @@ export function App() {
     }
   }, [messages, isLoading]);
 
+  const theme = config?.theme || {};
+  const alignment = theme.position === 'left' ? 'left' : 'right';
+
+  const toUnit = (val: any) => {
+    if (val === undefined || val === null) return undefined;
+    if (typeof val === 'number') return `${val}px`;
+    if (typeof val === 'string' && /^\d+$/.test(val)) return `${val}px`;
+    return val;
+  };
+
+  const dynamicStyle: Record<string, string | undefined> = {
+    '--ragchat-config-primary': theme.primaryColor,
+    '--ragchat-config-primary-hover': theme.primaryHoverColor,
+    '--ragchat-config-primary-glow': theme.primaryGlowColor,
+
+    '--ragchat-config-toggle-bg': theme.toggleBg,
+    '--ragchat-config-toggle-icon': theme.toggleIconColor,
+    '--ragchat-config-toggle-hover': theme.toggleBgHover,
+
+    '--ragchat-config-window-bg': theme.windowBg,
+    '--ragchat-config-window-border': theme.windowBorderColor,
+    '--ragchat-config-window-radius': toUnit(theme.windowRadius),
+    '--ragchat-config-backdrop-blur': toUnit(theme.backdropBlur),
+
+    '--ragchat-config-width': toUnit(theme.width),
+    '--ragchat-config-height': toUnit(theme.height),
+
+    '--ragchat-config-user-bubble-bg': theme.userBubbleBg,
+    '--ragchat-config-user-bubble-text': theme.userBubbleTextColor,
+
+    '--ragchat-config-bot-bubble-bg': theme.botBubbleBg,
+    '--ragchat-config-bot-bubble-text': theme.botBubbleTextColor,
+    '--ragchat-config-bot-bubble-border': theme.botBubbleBorderColor,
+
+    '--ragchat-config-header-bg': theme.headerBg,
+    '--ragchat-config-header-text': theme.headerTextColor,
+    '--ragchat-config-header-border': theme.headerBorderColor,
+
+    '--ragchat-config-bubble-radius': toUnit(theme.bubbleRadius),
+
+    '--ragchat-config-pos-bottom': toUnit(theme.bottomOffset),
+    '--ragchat-config-pos-left': alignment === 'left' ? toUnit(theme.sideOffset || '24px') : 'auto',
+    '--ragchat-config-pos-right': alignment === 'right' ? toUnit(theme.sideOffset || '24px') : 'auto',
+    '--ragchat-config-pos-origin': alignment === 'left' ? 'left' : 'right',
+  };
+
+  const filteredStyles = Object.entries(dynamicStyle).reduce((acc, [key, val]) => {
+    if (val !== undefined) {
+      acc[key] = val;
+    }
+    return acc;
+  }, {} as Record<string, string>);
+
+  const welcomeTitleElement = theme.welcomeTitle || (chatbotData && chatbotData.welcomeMessage) || config.welcomeMessage || (
+    <>How can we <span className="serif-accent">help</span> you?</>
+  );
+
+  const welcomeSubtitleElement = theme.welcomeSubtitle || "Our AI assistant is ready to answer.";
+
   return (
-    <div className="ragchat-widget">
+    <div className="ragchat-widget" style={filteredStyles}>
       {isOpen && (
         <div className="chat-window">
           <div className="chat-header">
@@ -772,12 +900,10 @@ export function App() {
               <>
                 <div className="chat-welcome">
                   <div className="chat-welcome-text">
-                    {(chatbotData && chatbotData.welcomeMessage) || config.welcomeMessage || (
-                      <>How can we <span className="serif-accent">help</span> you?</>
-                    )}
+                    {welcomeTitleElement}
                   </div>
                   <div className="chat-welcome-sub">
-                    Our AI assistant is ready to answer.
+                    {welcomeSubtitleElement}
                   </div>
                 </div>
                 {chatbotData?.suggestedQuestions && chatbotData.suggestedQuestions.filter((q: string) => q.trim() !== '').length > 0 && (

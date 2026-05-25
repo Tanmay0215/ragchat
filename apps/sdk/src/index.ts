@@ -6,6 +6,7 @@ export interface RagChatConfig {
   customerName?: string;
   metadata?: Record<string, any>;
   widgetUrl?: string;
+  theme?: Record<string, any>;
 }
 
 class RagChatSDK {
@@ -26,6 +27,7 @@ class RagChatSDK {
       customerEmail: config.customerEmail,
       customerName: config.customerName,
       metadata: config.metadata,
+      theme: config.theme,
     };
 
     // 2. Dynamically inject the widget.js script if not present

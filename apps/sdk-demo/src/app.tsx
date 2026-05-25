@@ -8,6 +8,13 @@ interface LogEntry {
   detail: any;
 }
 
+const hexToRgba = (hex: string, alpha: number) => {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
 export function App() {
   // Input settings states
   const [chatbotId, setChatbotId] = useState('c-developer-sandbox');
@@ -16,6 +23,18 @@ export function App() {
   const [customerName, setCustomerName] = useState('Tanmay');
   const [metadataKey, setMetadataKey] = useState('plan');
   const [metadataVal, setMetadataVal] = useState('enterprise');
+
+  // Theme Customization States
+  const [primaryColor, setPrimaryColor] = useState('#6366f1');
+  const [toggleBg, setToggleBg] = useState('#09090b');
+  const [userBubbleBg, setUserBubbleBg] = useState('#09090b');
+  const [botBubbleBg, setBotBubbleBg] = useState('#ffffff');
+  const [windowRadius, setWindowRadius] = useState(32);
+  const [bubbleRadius, setBubbleRadius] = useState(20);
+  const [backdropBlur, setBackdropBlur] = useState(16);
+  const [position, setPosition] = useState<'left' | 'right'>('right');
+  const [welcomeTitle, setWelcomeTitle] = useState('How can we help?');
+  const [welcomeSubtitle, setWelcomeSubtitle] = useState('Our custom assistant is online.');
 
   // Interactive UI states
   const [isInitialized, setIsInitialized] = useState(false);
@@ -52,12 +71,50 @@ export function App() {
     };
   }, []);
 
+  const getThemeConfig = () => {
+    return {
+      primaryColor,
+      primaryHoverColor: hexToRgba(primaryColor, 0.85),
+      primaryGlowColor: hexToRgba(primaryColor, 0.25),
+      toggleBg,
+      toggleIconColor: "#ffffff",
+      toggleBgHover: hexToRgba(toggleBg, 0.85),
+      
+      windowBg: "rgba(255, 255, 255, 0.95)",
+      windowBorderColor: "rgba(228, 228, 231, 0.8)",
+      windowRadius: `${windowRadius}px`,
+      bubbleRadius: `${bubbleRadius}px`,
+      backdropBlur: `${backdropBlur}px`,
+      
+      userBubbleBg,
+      userBubbleTextColor: "#ffffff",
+      
+      botBubbleBg,
+      botBubbleTextColor: "#3f3f46",
+      botBubbleBorderColor: "#f4f4f5",
+      
+      headerBg: "transparent",
+      headerTextColor: "#09090b",
+      headerBorderColor: "#f4f4f5",
+      
+      welcomeTitle,
+      welcomeSubtitle,
+      width: "380px",
+      height: "600px",
+      position,
+      bottomOffset: "24px",
+      sideOffset: "24px"
+    };
+  };
+
   const handleInitialize = () => {
     // Collect active metadata
     const metadata: Record<string, string> = {};
     if (metadataKey.trim() && metadataVal.trim()) {
       metadata[metadataKey.trim()] = metadataVal.trim();
     }
+
+    const theme = getThemeConfig();
 
     // Initialize SDK
     RagChat.init({
@@ -67,6 +124,7 @@ export function App() {
       customerEmail: customerEmail.trim() || undefined,
       customerName: customerName.trim() || undefined,
       metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
+      theme,
     });
 
     addLog('SDK:INITIALIZED', {
@@ -74,6 +132,7 @@ export function App() {
       welcomeMessage: welcomeMessage.trim(),
       customer: { name: customerName, email: customerEmail },
       metadata,
+      theme,
     });
 
     setIsInitialized(true);
@@ -97,23 +156,35 @@ export function App() {
   };
 
   const handleUpdateConfig = () => {
-    if (!isInitialized) return;
-    
     const metadata: Record<string, string> = {};
     if (metadataKey.trim() && metadataVal.trim()) {
       metadata[metadataKey.trim()] = metadataVal.trim();
     }
+
+    const theme = getThemeConfig();
 
     const payload = {
       welcomeMessage: welcomeMessage.trim(),
       customerEmail: customerEmail.trim(),
       customerName: customerName.trim(),
       metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
+      theme,
     };
 
     RagChat.updateConfig(payload);
     addLog('SDK:UPDATE_CONFIG', payload);
   };
+
+  // Automatically update the config in real time as the user adjusts input settings
+  useEffect(() => {
+    if (isInitialized) {
+      handleUpdateConfig();
+    }
+  }, [
+    welcomeMessage, customerEmail, customerName, metadataKey, metadataVal,
+    primaryColor, toggleBg, userBubbleBg, botBubbleBg, windowRadius,
+    bubbleRadius, backdropBlur, position, welcomeTitle, welcomeSubtitle
+  ]);
 
   const handleOpen = () => {
     if (!isInitialized) return;
@@ -146,42 +217,63 @@ export function App() {
   };
 
   // Generate code snippets dynamically based on the active state values
-  const cdnCode = `<script>
+  const getCdnCode = () => {
+    return `<script>
   // 1. Declare the global RagChat queue
   window.RagChat = window.RagChat || function() { 
     (window.RagChat.q = window.RagChat.q || []).push(arguments);
   };
 
-  // 2. Initialize with your parameters
+  // 2. Initialize with your parameters & theme customization
   RagChat('init', {
     chatbotId: "${chatbotId}",
-    apiHost: "https://api.ragchat.com",
-    welcomeMessage: "${welcomeMessage}"${customerEmail ? `,\n    customerEmail: "${customerEmail}"` : ''}${customerName ? `,\n    customerName: "${customerName}"` : ''}
+    apiHost: "http://localhost:3001"${customerEmail ? `,\n    customerEmail: "${customerEmail}"` : ''}${customerName ? `,\n    customerName: "${customerName}"` : ''},
+    theme: {
+      primaryColor: "${primaryColor}",
+      toggleBg: "${toggleBg}",
+      windowRadius: "${windowRadius}px",
+      bubbleRadius: "${bubbleRadius}px",
+      backdropBlur: "${backdropBlur}px",
+      userBubbleBg: "${userBubbleBg}",
+      botBubbleBg: "${botBubbleBg}",
+      welcomeTitle: "${welcomeTitle}",
+      welcomeSubtitle: "${welcomeSubtitle}",
+      position: "${position}"
+    }
   });
 </script>
 
 <!-- 3. Load the SDK script asynchronously -->
-<script src="https://cdn.ragchat.com/sdk.js" async></script>`;
+<script src="http://localhost:3001/sdk.js" async></script>`;
+  };
 
-  const npmCode = `// 1. Install using your package manager:
-// npm install ragchat-sdk
+  const getNpmCode = () => {
+    return `// Install using package manager:
+// pnpm add ragchat-sdk
 
 import { RagChat } from 'ragchat-sdk';
 
-// 2. Initialize in your entrypoint (e.g. main.js or App.tsx)
+// Initialize inside entrypoint file (main.ts / App.tsx)
 RagChat.init({
   chatbotId: "${chatbotId}",
-  welcomeMessage: "${welcomeMessage}"${customerEmail ? `,\n  customerEmail: "${customerEmail}"` : ''}${customerName ? `,\n  customerName: "${customerName}"` : ''}
-});
+  welcomeMessage: "${welcomeMessage}"${customerEmail ? `,\n  customerEmail: "${customerEmail}"` : ''}${customerName ? `,\n  customerName: "${customerName}"` : ''},
+  theme: {
+    primaryColor: "${primaryColor}",
+    toggleBg: "${toggleBg}",
+    windowRadius: "${windowRadius}px",
+    bubbleRadius: "${bubbleRadius}px",
+    backdropBlur: "${backdropBlur}px",
+    userBubbleBg: "${userBubbleBg}",
+    botBubbleBg: "${botBubbleBg}",
+    welcomeTitle: "${welcomeTitle}",
+    welcomeSubtitle: "${welcomeSubtitle}",
+    position: "${position}"
+  }
+});`;
+  };
 
-// 3. Open or control the chat programmatically
-function MyChatButton() {
-  return (
-    <button onClick={() => RagChat.toggle()}>
-      Toggle Chat Widget
-    </button>
-  );
-}`;
+  const cdnCode = getCdnCode();
+  const npmCode = getNpmCode();
 
   const eventsCode = `import { RagChat } from 'ragchat-sdk';
 
@@ -216,7 +308,7 @@ const unsubscribeMessage = RagChat.on('onMessage', ({ message }) => {
       {/* Main Grid Dashboard */}
       <main className="dashboard-grid">
         {/* Left Column: Interactive Settings Form */}
-        <section className="glass-panel">
+        <section className="glass-panel" style={{ maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
           <h2 className="panel-title">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="3"/>
@@ -288,8 +380,139 @@ const unsubscribeMessage = RagChat.on('onMessage', ({ message }) => {
             </div>
           </div>
 
+          {/* Theme Customization Section */}
+          <h3 className="form-label" style={{ marginTop: '24px', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#a855f7', borderBottom: '1px solid rgba(168, 85, 247, 0.2)', paddingBottom: '6px' }}>Theme Customization</h3>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '12px' }}>
+            <div className="form-group">
+              <label className="form-label">Primary Color</label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: '#1e1e24', border: '1px solid #3f3f46', borderRadius: '8px', padding: '6px 12px' }}>
+                <input 
+                  type="color" 
+                  value={primaryColor} 
+                  onChange={(e) => setPrimaryColor(e.currentTarget.value)} 
+                  style={{ width: '24px', height: '24px', border: 'none', background: 'none', cursor: 'pointer' }}
+                />
+                <span style={{ fontSize: '11px', fontFamily: 'monospace', color: '#a1a1aa' }}>{primaryColor.toUpperCase()}</span>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Launcher Button</label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: '#1e1e24', border: '1px solid #3f3f46', borderRadius: '8px', padding: '6px 12px' }}>
+                <input 
+                  type="color" 
+                  value={toggleBg} 
+                  onChange={(e) => setToggleBg(e.currentTarget.value)} 
+                  style={{ width: '24px', height: '24px', border: 'none', background: 'none', cursor: 'pointer' }}
+                />
+                <span style={{ fontSize: '11px', fontFamily: 'monospace', color: '#a1a1aa' }}>{toggleBg.toUpperCase()}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="form-group">
+              <label className="form-label">User Bubble Bg</label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: '#1e1e24', border: '1px solid #3f3f46', borderRadius: '8px', padding: '6px 12px' }}>
+                <input 
+                  type="color" 
+                  value={userBubbleBg} 
+                  onChange={(e) => setUserBubbleBg(e.currentTarget.value)} 
+                  style={{ width: '24px', height: '24px', border: 'none', background: 'none', cursor: 'pointer' }}
+                />
+                <span style={{ fontSize: '11px', fontFamily: 'monospace', color: '#a1a1aa' }}>{userBubbleBg.toUpperCase()}</span>
+              </div>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Assistant Bubble Bg</label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: '#1e1e24', border: '1px solid #3f3f46', borderRadius: '8px', padding: '6px 12px' }}>
+                <input 
+                  type="color" 
+                  value={botBubbleBg} 
+                  onChange={(e) => setBotBubbleBg(e.currentTarget.value)} 
+                  style={{ width: '24px', height: '24px', border: 'none', background: 'none', cursor: 'pointer' }}
+                />
+                <span style={{ fontSize: '11px', fontFamily: 'monospace', color: '#a1a1aa' }}>{botBubbleBg.toUpperCase()}</span>
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="form-group">
+              <label className="form-label">Corner Placement</label>
+              <select 
+                value={position} 
+                onChange={(e) => setPosition(e.currentTarget.value as 'left' | 'right')}
+                style={{ background: '#1e1e24', border: '1px solid #3f3f46', color: 'white', padding: '8px 12px', borderRadius: '8px', width: '100%', fontSize: '13px' }}
+              >
+                <option value="right">Right Corner</option>
+                <option value="left">Left Corner</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Glass Blur ({backdropBlur}px)</label>
+              <input 
+                type="range" 
+                min="0" 
+                max="32" 
+                value={backdropBlur} 
+                onInput={(e) => setBackdropBlur(parseInt(e.currentTarget.value))}
+                style={{ width: '100%', marginTop: '8px' }}
+              />
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="form-group">
+              <label className="form-label">Window Curves ({windowRadius}px)</label>
+              <input 
+                type="range" 
+                min="0" 
+                max="48" 
+                value={windowRadius} 
+                onInput={(e) => setWindowRadius(parseInt(e.currentTarget.value))}
+                style={{ width: '100%', marginTop: '8px' }}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Bubble Curves ({bubbleRadius}px)</label>
+              <input 
+                type="range" 
+                min="0" 
+                max="32" 
+                value={bubbleRadius} 
+                onInput={(e) => setBubbleRadius(parseInt(e.currentTarget.value))}
+                style={{ width: '100%', marginTop: '8px' }}
+              />
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Welcome Title</label>
+            <input 
+              type="text" 
+              className="text-input" 
+              value={welcomeTitle} 
+              onInput={(e) => setWelcomeTitle(e.currentTarget.value)}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">Welcome Subtitle</label>
+            <input 
+              type="text" 
+              className="text-input" 
+              value={welcomeSubtitle} 
+              onInput={(e) => setWelcomeSubtitle(e.currentTarget.value)}
+            />
+          </div>
+
           {/* Action Buttons */}
-          <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {!isInitialized ? (
               <button className="btn btn-primary" onClick={handleInitialize} style={{ width: '100%' }}>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -341,7 +564,7 @@ const unsubscribeMessage = RagChat.on('onMessage', ({ message }) => {
         </section>
 
         {/* Right Column: Telemetry Log & Interactive Docs */}
-        <section className="content-area">
+        <section className="content-area" style={{ maxHeight: 'calc(100vh - 120px)', overflowY: 'auto' }}>
           {/* Real-time Telemetry Event Terminal */}
           <div className="terminal-panel">
             <div className="terminal-header">
@@ -450,14 +673,25 @@ const unsubscribeMessage = RagChat.on('onMessage', ({ message }) => {
                       {'  '}window.<span className="syntax-keyword">RagChat</span> = window.<span className="syntax-keyword">RagChat</span> || <span className="syntax-keyword">function</span>() &#123;{'\n'}
                       {'    '}(window.<span className="syntax-keyword">RagChat</span>.q = window.<span className="syntax-keyword">RagChat</span>.q || []).push(arguments);{'\n'}
                       {'  '}&#125;;{'\n'}{'\n'}
-                      {'  '}<span className="syntax-comment">// 2. Configure variables</span>{'\n'}
+                      {'  '}<span className="syntax-comment">// 2. Configure variables & custom theme overrides</span>{'\n'}
                       {'  '}<span className="syntax-keyword">RagChat</span>(<span className="syntax-string">'init'</span>, &#123;{'\n'}
                       {'    '}chatbotId: <span className="syntax-string">&quot;{chatbotId}&quot;</span>,{'\n'}
                       {'    '}apiHost: <span className="syntax-string">&quot;http://localhost:3001&quot;</span>,{'\n'}
                       {'    '}welcomeMessage: <span className="syntax-string">&quot;{welcomeMessage}&quot;</span>
                       {customerEmail ? `,\n    customerEmail: "${customerEmail}"` : ''}
-                      {customerName ? `,\n    customerName: "${customerName}"` : ''}
-                      {'\n'}{'  '}&#125;);{'\n'}
+                      {customerName ? `,\n    customerName: "${customerName}"` : ''},
+                      {'\n'}{'    '}theme: &#123;{'\n'}
+                      {'      '}primaryColor: <span className="syntax-string">&quot;{primaryColor}&quot;</span>,{'\n'}
+                      {'      '}toggleBg: <span className="syntax-string">&quot;{toggleBg}&quot;</span>,{'\n'}
+                      {'      '}windowRadius: <span className="syntax-string">&quot;{windowRadius}px&quot;</span>,{'\n'}
+                      {'      '}bubbleRadius: <span className="syntax-string">&quot;{bubbleRadius}px&quot;</span>,{'\n'}
+                      {'      '}backdropBlur: <span className="syntax-string">&quot;{backdropBlur}px&quot;</span>,{'\n'}
+                      {'      '}userBubbleBg: <span className="syntax-string">&quot;{userBubbleBg}&quot;</span>,{'\n'}
+                      {'      '}botBubbleBg: <span className="syntax-string">&quot;{botBubbleBg}&quot;</span>,{'\n'}
+                      {'      '}welcomeTitle: <span className="syntax-string">&quot;{welcomeTitle}&quot;</span>,{'\n'}
+                      {'      '}welcomeSubtitle: <span className="syntax-string">&quot;{welcomeSubtitle}&quot;</span>,{'\n'}
+                      {'      '}position: <span className="syntax-string">&quot;{position}&quot;</span>{'\n'}
+                      {'    '}&#125;{'\n'}{'  '}&#125;);{'\n'}
                       <span className="syntax-keyword">&lt;/script&gt;</span>{'\n'}{'\n'}
                       <span className="syntax-comment">&lt;!-- 3. Load script asynchronously --&gt;</span>{'\n'}
                       <span className="syntax-keyword">&lt;script</span> <span className="syntax-string">src=&quot;http://localhost:3001/sdk.js&quot;</span> <span className="syntax-string">async</span><span className="syntax-keyword">&gt;&lt;/script&gt;</span>
@@ -488,14 +722,25 @@ const unsubscribeMessage = RagChat.on('onMessage', ({ message }) => {
                       <span className="syntax-comment">// Install using pnpm or npm:</span>{'\n'}
                       <span className="syntax-comment">// pnpm add ragchat-sdk</span>{'\n'}{'\n'}
                       <span className="syntax-keyword">import</span> &#123; <span className="syntax-keyword">RagChat</span> &#125; <span className="syntax-keyword">from</span> <span className="syntax-string">'ragchat-sdk'</span>;{'\n'}{'\n'}
-                      <span className="syntax-comment">// Configure parameters</span>{'\n'}
+                      <span className="syntax-comment">// Configure parameters & theme styles</span>{'\n'}
                       <span className="syntax-keyword">RagChat</span>.init(&#123;{'\n'}
                       {'  '}chatbotId: <span className="syntax-string">&quot;{chatbotId}&quot;</span>,{'\n'}
                       {'  '}apiHost: <span className="syntax-string">&quot;http://localhost:3001&quot;</span>,{'\n'}
                       {'  '}welcomeMessage: <span className="syntax-string">&quot;{welcomeMessage}&quot;</span>
                       {customerEmail ? `,\n  customerEmail: "${customerEmail}"` : ''}
-                      {customerName ? `,\n  customerName: "${customerName}"` : ''}
-                      {'\n'}&#125;);{'\n'}{'\n'}
+                      {customerName ? `,\n  customerName: "${customerName}"` : ''},
+                      {'\n'}{'  '}theme: &#123;{'\n'}
+                      {'    '}primaryColor: <span className="syntax-string">&quot;{primaryColor}&quot;</span>,{'\n'}
+                      {'    '}toggleBg: <span className="syntax-string">&quot;{toggleBg}&quot;</span>,{'\n'}
+                      {'    '}windowRadius: <span className="syntax-string">&quot;{windowRadius}px&quot;</span>,{'\n'}
+                      {'    '}bubbleRadius: <span className="syntax-string">&quot;{bubbleRadius}px&quot;</span>,{'\n'}
+                      {'    '}backdropBlur: <span className="syntax-string">&quot;{backdropBlur}px&quot;</span>,{'\n'}
+                      {'    '}userBubbleBg: <span className="syntax-string">&quot;{userBubbleBg}&quot;</span>,{'\n'}
+                      {'    '}botBubbleBg: <span className="syntax-string">&quot;{botBubbleBg}&quot;</span>,{'\n'}
+                      {'    '}welcomeTitle: <span className="syntax-string">&quot;{welcomeTitle}&quot;</span>,{'\n'}
+                      {'    '}welcomeSubtitle: <span className="syntax-string">&quot;{welcomeSubtitle}&quot;</span>,{'\n'}
+                      {'    '}position: <span className="syntax-string">&quot;{position}&quot;</span>{'\n'}
+                      {'  '}&#125;{'\n'}&#125;);{'\n'}{'\n'}
                       <span className="syntax-comment">// Trigger programmatic methods</span>{'\n'}
                       <span className="syntax-keyword">RagChat</span>.open();{'\n'}
                       <span className="syntax-keyword">RagChat</span>.close();{'\n'}

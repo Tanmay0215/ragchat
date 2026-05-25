@@ -5,28 +5,68 @@ export const widgetStyles = `
   font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* Theme variables derived from host settings */
+  --ragchat-primary: var(--ragchat-config-primary, #2563eb);
+  --ragchat-primary-hover: var(--ragchat-config-primary-hover, #1d4ed8);
+  --ragchat-primary-glow: var(--ragchat-config-primary-glow, rgba(37, 99, 235, 0.25));
+  --ragchat-primary-glow-hover: var(--ragchat-config-primary-glow-hover, rgba(37, 99, 235, 0.35));
+
+  --ragchat-toggle-bg: var(--ragchat-config-toggle-bg, #09090b);
+  --ragchat-toggle-icon: var(--ragchat-config-toggle-icon, #ffffff);
+  --ragchat-toggle-hover: var(--ragchat-config-toggle-hover, #27272a);
+  
+  --ragchat-toggle-bg-open: var(--ragchat-config-toggle-bg-open, white);
+  --ragchat-toggle-icon-open: var(--ragchat-config-toggle-icon-open, #09090b);
+  --ragchat-toggle-border-open: var(--ragchat-config-toggle-border-open, #e4e4e7);
+  --ragchat-toggle-hover-open: var(--ragchat-config-toggle-hover-open, #f4f4f5);
+
+  --ragchat-window-bg: var(--ragchat-config-window-bg, rgba(255, 255, 255, 0.95));
+  --ragchat-window-border: var(--ragchat-config-window-border, rgba(228, 228, 231, 0.8));
+  --ragchat-window-radius: var(--ragchat-config-window-radius, 32px);
+  --ragchat-backdrop-blur: var(--ragchat-config-backdrop-blur, 16px);
+
+  --ragchat-width: var(--ragchat-config-width, 380px);
+  --ragchat-height: var(--ragchat-config-height, 600px);
+
+  --ragchat-user-bubble-bg: var(--ragchat-config-user-bubble-bg, #09090b);
+  --ragchat-user-bubble-text: var(--ragchat-config-user-bubble-text, #ffffff);
+
+  --ragchat-bot-bubble-bg: var(--ragchat-config-bot-bubble-bg, #ffffff);
+  --ragchat-bot-bubble-text: var(--ragchat-config-bot-bubble-text, #3f3f46);
+  --ragchat-bot-bubble-border: var(--ragchat-config-bot-bubble-border, #f4f4f5);
+
+  --ragchat-header-bg: var(--ragchat-config-header-bg, transparent);
+  --ragchat-header-text: var(--ragchat-config-header-text, #09090b);
+  --ragchat-header-border: var(--ragchat-config-header-border, #f4f4f5);
+
+  --ragchat-bubble-radius: var(--ragchat-config-bubble-radius, 20px);
+
+  --ragchat-pos-bottom: var(--ragchat-config-pos-bottom, 24px);
+  --ragchat-pos-left: var(--ragchat-config-pos-left, auto);
+  --ragchat-pos-right: var(--ragchat-config-pos-right, 24px);
 }
 
 .chat-window {
   position: fixed;
-  bottom: 100px;
-  right: 24px;
-  left: auto;
-  width: 380px;
-  height: 600px;
-  max-height: calc(100vh - 120px);
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(228, 228, 231, 0.8); /* zinc-200 border */
-  border-radius: 32px;
+  bottom: calc(var(--ragchat-pos-bottom, 24px) + 76px);
+  right: var(--ragchat-pos-right, 24px);
+  left: var(--ragchat-pos-left, auto);
+  width: var(--ragchat-width, 380px);
+  height: var(--ragchat-height, 600px);
+  max-height: calc(100vh - var(--ragchat-pos-bottom, 24px) - 96px);
+  background: var(--ragchat-window-bg, rgba(255, 255, 255, 0.95));
+  backdrop-filter: blur(var(--ragchat-backdrop-blur, 16px));
+  -webkit-backdrop-filter: blur(var(--ragchat-backdrop-blur, 16px));
+  border: 1px solid var(--ragchat-window-border, rgba(228, 228, 231, 0.8));
+  border-radius: var(--ragchat-window-radius, 32px);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0,0,0,0.05);
   display: flex;
   flex-direction: column;
   z-index: 99999;
   overflow: hidden;
   animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  transform-origin: bottom right;
+  transform-origin: bottom var(--ragchat-pos-origin, right);
 }
 
 @keyframes slideUp {
@@ -42,12 +82,12 @@ export const widgetStyles = `
 
 .chat-header {
   padding: 24px 28px;
-  border-bottom: 1px solid #f4f4f5; /* gray-100 */
+  border-bottom: 1px solid var(--ragchat-header-border, #f4f4f5);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: transparent;
-  color: #09090b;
+  background: var(--ragchat-header-bg, transparent);
+  color: var(--ragchat-header-text, #09090b);
 }
 
 .chat-header-content {
@@ -59,13 +99,13 @@ export const widgetStyles = `
 .chat-header-icon {
   width: 40px;
   height: 40px;
-  background: #09090b;
+  background: var(--ragchat-primary, #09090b);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: white;
+  color: var(--ragchat-toggle-icon, #ffffff);
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -78,7 +118,7 @@ export const widgetStyles = `
   font-size: 18px;
   line-height: 1.2;
   letter-spacing: -0.02em;
-  color: #09090b;
+  color: var(--ragchat-header-text, #09090b);
 }
 
 .chat-header-subtitle-container {
@@ -187,7 +227,7 @@ export const widgetStyles = `
 .chat-welcome-text {
   font-size: 20px;
   font-weight: 700;
-  color: #09090b;
+  color: var(--ragchat-header-text, #09090b);
   letter-spacing: -0.02em;
   margin-bottom: 8px;
   line-height: 1.3;
@@ -197,7 +237,7 @@ export const widgetStyles = `
   font-family: 'Libre Baskerville', serif;
   font-style: italic;
   font-weight: 400;
-  background: linear-gradient(to right, #2563eb, #9333ea);
+  background: linear-gradient(to right, var(--ragchat-primary, #2563eb), var(--ragchat-primary-glow-hover, #9333ea));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -246,17 +286,17 @@ export const widgetStyles = `
 }
 
 .message-user .message-text {
-  background: #09090b;
-  color: white;
-  border-radius: 20px 20px 4px 20px;
+  background: var(--ragchat-user-bubble-bg, #09090b);
+  color: var(--ragchat-user-bubble-text, #ffffff);
+  border-radius: var(--ragchat-bubble-radius, 20px) var(--ragchat-bubble-radius, 20px) 4px var(--ragchat-bubble-radius, 20px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 .message-assistant .message-text {
-  background: #ffffff;
-  color: #3f3f46;
-  border: 1px solid #f4f4f5;
-  border-radius: 20px 20px 20px 4px;
+  background: var(--ragchat-bot-bubble-bg, #ffffff);
+  color: var(--ragchat-bot-bubble-text, #3f3f46);
+  border: 1px solid var(--ragchat-bot-bubble-border, #f4f4f5);
+  border-radius: var(--ragchat-bubble-radius, 20px) var(--ragchat-bubble-radius, 20px) var(--ragchat-bubble-radius, 20px) 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
 }
 
@@ -269,7 +309,7 @@ export const widgetStyles = `
 
 .message-assistant .message-text strong {
   font-weight: 600;
-  color: #09090b;
+  color: var(--ragchat-header-text, #09090b);
 }
 
 .message-assistant .message-text code {
@@ -301,9 +341,9 @@ export const widgetStyles = `
   display: flex;
   gap: 4px;
   padding: 16px 20px;
-  background: #ffffff;
-  border: 1px solid #f4f4f5;
-  border-radius: 20px 20px 20px 4px;
+  background: var(--ragchat-bot-bubble-bg, #ffffff);
+  border: 1px solid var(--ragchat-bot-bubble-border, #f4f4f5);
+  border-radius: var(--ragchat-bubble-radius, 20px) var(--ragchat-bubble-radius, 20px) var(--ragchat-bubble-radius, 20px) 4px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
   align-items: center;
 }
@@ -321,7 +361,7 @@ export const widgetStyles = `
 
 @keyframes typing {
   0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-  30% { transform: translateY(-4px); opacity: 1; background: #2563eb; }
+  30% { transform: translateY(-4px); opacity: 1; background: var(--ragchat-primary, #2563eb); }
 }
 
 .chat-input-area {
@@ -342,7 +382,7 @@ export const widgetStyles = `
   border-radius: 20px;
   font-size: 15px;
   font-family: inherit;
-  color: #09090b;
+  color: var(--ragchat-header-text, #09090b);
   outline: none;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -354,8 +394,8 @@ export const widgetStyles = `
 
 .chat-input:focus {
   background: #ffffff;
-  border-color: #2563eb;
-  box-shadow: 0 4px 20px rgba(37, 99, 235, 0.1);
+  border-color: var(--ragchat-primary, #2563eb);
+  box-shadow: 0 4px 20px var(--ragchat-primary-glow, rgba(37, 99, 235, 0.1));
 }
 
 .chat-input:disabled {
@@ -368,7 +408,7 @@ export const widgetStyles = `
   height: 52px;
   border-radius: 20px;
   border: none;
-  background: #2563eb;
+  background: var(--ragchat-primary, #2563eb);
   color: white;
   display: flex;
   align-items: center;
@@ -376,13 +416,13 @@ export const widgetStyles = `
   cursor: pointer;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   flex-shrink: 0;
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 8px 24px var(--ragchat-primary-glow, rgba(37, 99, 235, 0.25));
 }
 
 .chat-send-btn:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: var(--ragchat-primary-hover, #1d4ed8);
   transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.35);
+  box-shadow: 0 12px 28px var(--ragchat-primary-glow-hover, rgba(37, 99, 235, 0.35));
 }
 
 .chat-send-btn:active:not(:disabled) {
@@ -398,14 +438,15 @@ export const widgetStyles = `
 
 .chat-toggle-btn {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: var(--ragchat-pos-bottom, 24px);
+  right: var(--ragchat-pos-right, 24px);
+  left: var(--ragchat-pos-left, auto);
   width: 64px;
   height: 64px;
   border-radius: 24px;
   border: none;
-  background: #09090b;
-  color: white;
+  background: var(--ragchat-toggle-bg, #09090b);
+  color: var(--ragchat-toggle-icon, #ffffff);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -418,7 +459,7 @@ export const widgetStyles = `
 .chat-toggle-btn:hover {
   transform: translateY(-4px);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3);
-  background: #27272a;
+  background: var(--ragchat-toggle-hover, #27272a);
 }
 
 .chat-toggle-btn:active {
@@ -426,22 +467,22 @@ export const widgetStyles = `
 }
 
 .chat-toggle-btn-open {
-  background: white;
-  color: #09090b;
-  border: 1px solid #e4e4e7;
+  background: var(--ragchat-toggle-bg-open, white);
+  color: var(--ragchat-toggle-icon-open, #09090b);
+  border: 1px solid var(--ragchat-toggle-border-open, #e4e4e7);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
 }
 
 .chat-toggle-btn-open:hover {
-  background: #f4f4f5;
-  color: #09090b;
+  background: var(--ragchat-toggle-hover-open, #f4f4f5);
+  color: var(--ragchat-toggle-icon-open, #09090b);
 }
 
 .chat-badge {
   position: absolute;
   top: -6px;
   right: -6px;
-  background: #2563eb;
+  background: var(--ragchat-primary, #2563eb);
   color: white;
   font-size: 11px;
   font-weight: 800;
@@ -450,7 +491,7 @@ export const widgetStyles = `
   min-width: 20px;
   text-align: center;
   border: 2px solid white;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 12px var(--ragchat-primary-glow, rgba(37, 99, 235, 0.3));
 }
 
 .chat-human-handoff-bar {
@@ -548,10 +589,10 @@ export const widgetStyles = `
 }
 
 .chat-suggestion-pill:hover:not(:disabled) {
-  border-color: #2563eb;
-  color: #2563eb;
+  border-color: var(--ragchat-primary, #2563eb);
+  color: var(--ragchat-primary, #2563eb);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 8px 24px var(--ragchat-primary-glow, rgba(37, 99, 235, 0.1));
 }
 
 .animate-in {
