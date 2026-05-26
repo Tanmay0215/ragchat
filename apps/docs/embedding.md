@@ -24,6 +24,67 @@ Both scripts must be present. The config object must be on `window.ragchatConfig
 | `apiHost` | `string` | Yes | Base URL of the RAGChat API, without a trailing slash |
 | `welcomeMessage` | `string` | No | Overrides the welcome message set in the dashboard (dashboard value is preferred when available) |
 
+## Visual Customization (Theme Overrides)
+
+The RAGChat widget supports highly customizable visual overrides via the `window.ragchatConfig.theme` property. These settings style elements rendered within the Shadow DOM securely:
+
+```html
+<script>
+  window.ragchatConfig = {
+    chatbotId: "YOUR_CHATBOT_ID",
+    apiHost:   "https://api.ragchat.app",
+    theme: {
+      primaryColor: "#059669",          // Brand accent (emerald)
+      toggleBg: "#065f46",              // Launcher button background
+      windowRadius: "24px",             // Roundness of main window
+      bubbleRadius: "16px",             // Roundness of message bubbles
+      backdropBlur: "12px",             // Frosted glass blur amount
+      userBubbleBg: "#065f46",          // User message bubble background
+      botBubbleBg: "#f0fdf4",           // AI message bubble background
+      welcomeTitle: "Greetings!",       // Override welcome greeting title
+      welcomeSubtitle: "Ask us anything.", // Override welcome description
+      position: "left",                 // Widget position: 'left' or 'right'
+      bottomOffset: "24px",             // Screen spacing from bottom
+      sideOffset: "24px"                // Screen spacing from side
+    }
+  };
+</script>
+<script src="https://cdn.ragchat.app/widget.js" async></script>
+```
+
+### Theme configuration fields
+
+All theme fields are optional. The widget falls back to RAGChat premium defaults if options are omitted.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `primaryColor` | `string` | `#2563eb` | Brand accent color used for send buttons, badges, typing animations, and focus rings |
+| `primaryHoverColor` | `string` | Calculated | Hover background state color for primary visual accents |
+| `primaryGlowColor` | `string` | Calculated | Box shadow highlights surrounding focus rings |
+| `toggleBg` | `string` | `#09090b` | Background color of the floating launcher button |
+| `toggleIconColor` | `string` | `#ffffff` | Color of the icon inside the launcher and header elements |
+| `toggleBgHover` | `string` | `#27272a` | Hover state background of the launcher button |
+| `windowBg` | `string` | `rgba(255, 255, 255, 0.95)` | Body background of the main chat window card |
+| `windowBorderColor` | `string` | `rgba(228, 228, 231, 0.8)` | Border outline surrounding the chat window card |
+| `windowRadius` | `string` | `32px` | Curve border radius for the main chat window card |
+| `bubbleRadius` | `string` | `20px` | Curve border radius for all message speech bubbles |
+| `backdropBlur` | `string` | `16px` | Frosted glass backdrop blur radius filter amount |
+| `userBubbleBg` | `string` | `#09090b` | Speech bubble background color for user messages |
+| `userBubbleTextColor` | `string` | `#ffffff` | Text font color for user message bubbles |
+| `botBubbleBg` | `string` | `#ffffff` | Speech bubble background color for AI assistant messages |
+| `botBubbleTextColor` | `string` | `#3f3f46` | Text font color for AI assistant message bubbles |
+| `botBubbleBorderColor` | `string` | `#f4f4f5` | Outline border around AI assistant speech bubbles |
+| `headerBg` | `string` | `transparent` | Background fill for the chat header area |
+| `headerTextColor` | `string` | `#09090b` | Text title and subtitle color for the chat header |
+| `headerBorderColor` | `string` | `#f4f4f5` | Divider boundary below the chat header |
+| `welcomeTitle` | `string` | Dynamic | Custom welcome card greeting title |
+| `welcomeSubtitle` | `string` | Dynamic | Custom welcome card description tagline |
+| `width` | `string` | `380px` | Overall viewport width of the chat window card |
+| `height` | `string` | `600px` | Overall viewport height of the chat window card |
+| `position` | `string` | `right` | Corner placement alignment (accepts `left` or `right`) |
+| `bottomOffset` | `string` | `24px` | Spacing from the bottom browser viewport limit |
+| `sideOffset` | `string` | `24px` | Spacing from the left or right browser viewport limit |
+
 ## How the widget works
 
 1. On load, the widget fetches `GET /api/public/chatbots/:chatbotId` to retrieve the chatbot name, welcome message, and suggested questions.
@@ -62,19 +123,3 @@ Users can trigger human handoff by clicking **Talk to a human** or by typing a k
 ## Resetting a conversation
 
 A reset button (circular arrow icon) appears in the widget header once a conversation exists. Clicking it clears all four `localStorage` keys and resets the widget to its initial state. Conversation history on the server is not deleted.
-
-## Developing locally
-
-When running the stack locally, use:
-
-```html
-<script>
-  window.ragchatConfig = {
-    chatbotId: "YOUR_CHATBOT_ID",
-    apiHost:   "http://localhost:3001"
-  };
-</script>
-<script src="http://localhost:5173/widget.js" async></script>
-```
-
-The widget dev server runs on port `5173` with Vite HMR.
