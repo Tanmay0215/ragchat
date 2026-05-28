@@ -30,7 +30,13 @@ export const auth = betterAuth({
       sameSite: "none",
       secure: true,
     }
-  }
+  },
+    account: {
+		accountLinking: {
+			enabled: true,
+			trustedProviders: ["google"], 
+		},	
+  },
 });
 
 export type Session = typeof auth.$Infer.Session;

@@ -14,6 +14,14 @@ import Lottie from "lottie-react";
 import welcomeAnimation from "@/assets/animations/welcome-back.json";
 import newAccountAnimation from "@/assets/animations/new-user.json";
 
+const getDashboardCallbackURL = () => {
+  const webUrl =
+    process.env.NEXT_PUBLIC_WEB_URL ||
+    (typeof window !== "undefined" ? window.location.origin : "");
+
+  return new URL("/dashboard", webUrl || "http://localhost:3000").toString();
+};
+
 export default function AuthSlider({ defaultMode = "signin" }: { defaultMode?: "signin" | "signup" }) {
   const router = useRouter();
   const [isSignUp, setIsSignUp] = useState(defaultMode === "signup");
@@ -87,12 +95,12 @@ export default function AuthSlider({ defaultMode = "signin" }: { defaultMode?: "
     try {
       const result = await signIn.social({
         provider: "google",
-        callbackURL: "/dashboard"
+        callbackURL: getDashboardCallbackURL(),
       });
       if (result.error) {
          setServerError(result.error.message || "Google authentication failed.");
       }
-    } catch (err: any) {
+    } catch  {
       setServerError("Google authentication failed.");
     } finally {
       setIsPending(false);

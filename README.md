@@ -60,6 +60,7 @@ UPSTASH_REDIS_REST_TOKEN=
 `apps/web/.env`
 
 ```env
+NEXT_PUBLIC_WEB_URL=http://localhost:3000
 NEXT_PUBLIC_API_URL=http://localhost:3001
 NEXT_PUBLIC_WIDGET_URL=http://localhost:5173
 ```
