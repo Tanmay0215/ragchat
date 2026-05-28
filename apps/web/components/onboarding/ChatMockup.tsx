@@ -70,7 +70,7 @@ export default function ChatMockup({ setupName, welcomeMessage }: ChatMockupProp
                     <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-400 border-2 border-[#2A8E9E] rounded-full"></div>
                 </div>
                 <div className="min-w-0">
-                    <h4 className="font-extrabold text-[12px] text-white truncate leading-none mb-1">{setupName || 'Acme Support Assistant'}</h4>
+                    <h4 className="font-extrabold text-[12px] text-white truncate leading-none mb-1">{setupName || 'Support Assistant'}</h4>
                     <span className="text-[8px] text-white/80 font-bold uppercase tracking-wide">Typically replies instantly</span>
                 </div>
             </div>

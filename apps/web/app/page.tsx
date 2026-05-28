@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Script from 'next/script';
 import {
   Bot,
   ArrowRight,
@@ -40,6 +41,16 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#2A8E9E] selection:text-white overflow-x-hidden">
+      <Script id="ragchat-config" strategy="afterInteractive">
+        {`
+          window.ragchatConfig = {
+            chatbotId: "4301a283-3cd2-4a61-9624-642cb6cd86f7",
+            apiHost: "https://ragapi.pixelapp.tech"
+          };
+        `}
+      </Script>
+      <Script src="https://ragchat-widget.vercel.app/widget.js" strategy="afterInteractive" async />
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

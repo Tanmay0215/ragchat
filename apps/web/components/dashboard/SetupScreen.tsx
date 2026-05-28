@@ -44,13 +44,6 @@ export default function SetupScreen() {
     // Custom greeting welcome message state (local to onboarding, saved in chatbot config)
     const [welcomeMessage, setWelcomeMessage] = useState('Hello! I am your AI Support Assistant. How can I help you today?');
 
-    // Initialize chatbot name if empty
-    useEffect(() => {
-        if (!setupName) {
-            setSetupName('Acme Support Assistant');
-        }
-    }, [setupName, setSetupName]);
-
     const onSignOut = () => {
         handleSignOut(() => router.push('/login'));
     };

@@ -52,7 +52,7 @@ export default function StepPersona({
               type="text" 
               value={setupName} 
               onChange={e => setSetupName(e.target.value)} 
-              placeholder="e.g. Acme Customer Support Bot"
+              placeholder="e.g. Customer Support Bot"
               required
               className="bg-slate-50/60 border-slate-200 focus:border-[#2A8E9E] focus:ring-1 focus:ring-[#2A8E9E] text-sm h-11 text-slate-800 placeholder-slate-400 rounded-xl"
               disabled={setupLoading}
@@ -68,7 +68,7 @@ export default function StepPersona({
               rows={3}
               value={welcomeMessage} 
               onChange={e => setWelcomeMessage(e.target.value)} 
-              placeholder="e.g. Hello! Welcome to Acme Support. How can I help you today?"
+              placeholder="e.g. Hello! Welcome to Support. How can I help you today?"
               className="w-full bg-slate-50/60 border border-slate-200 focus:border-[#2A8E9E] focus:ring-1 focus:ring-[#2A8E9E] text-sm p-3 text-slate-800 placeholder-slate-400 rounded-xl outline-none resize-none"
               disabled={setupLoading}
             />
