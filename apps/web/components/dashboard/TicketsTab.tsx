@@ -288,8 +288,8 @@ export default function TicketsTab() {
 
             {/* Create/Edit Ticket Modal Overlay */}
             {isModalOpen && (
-                <div className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center z-[999] select-none animate-fadeIn">
-                    <div className="bg-card border border-border w-[390px] rounded-2xl shadow-xl overflow-hidden animate-slideUp">
+                <div className="fixed inset-0 bg-black/45 backdrop-blur-xs flex items-center justify-center z-[999] select-none animate-fadeIn p-4">
+                    <div className="bg-card border border-border w-full max-w-[390px] rounded-2xl shadow-xl overflow-hidden animate-slideUp">
                         <div className="p-4 border-b flex justify-between items-center bg-muted/10">
                             <h3 className="font-extrabold text-sm text-foreground flex items-center gap-1.5">
                                 🎫 {editingTicket ? 'Edit Ticket' : 'Create New Ticket'}

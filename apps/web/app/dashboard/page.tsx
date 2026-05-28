@@ -60,7 +60,7 @@ export default function Dashboard() {
     if (loading || authPending || hasBot === null || hasBot === false) {
         return (
             <div className="flex h-screen bg-background">
-                <div className="w-64 border-r p-6 space-y-4 shrink-0 bg-card">
+                <div className="hidden md:flex w-64 border-r p-6 space-y-4 shrink-0 bg-card flex-col">
                     <Skeleton className="h-8 w-3/4" />
                     <div className="space-y-2 pt-8">
                         <Skeleton className="h-10 w-full" />
@@ -68,9 +68,9 @@ export default function Dashboard() {
                         <Skeleton className="h-10 w-full" />
                     </div>
                 </div>
-                <div className="flex-1 p-12 space-y-6">
-                    <Skeleton className="h-12 w-1/3" />
-                    <Skeleton className="h-[400px] w-full animate-pulse" />
+                <div className="flex-1 p-4 sm:p-8 md:p-12 space-y-6">
+                    <Skeleton className="h-10 sm:h-12 w-1/2 sm:w-1/3" />
+                    <Skeleton className="h-[300px] sm:h-[400px] w-full animate-pulse" />
                 </div>
             </div>
         );
@@ -134,12 +134,12 @@ export default function Dashboard() {
                         {`
                             window.ragchatConfig = {
                                 chatbotId: "${chatbot.id}",
-                                apiHost: "${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}"
+                                apiHost: "${process.env.NEXT_PUBLIC_API_URL || 'https://ragapi.pixelapp.tech'}"
                             };
                         `}
                     </Script>
-                    <Script 
-                        src={`${process.env.NEXT_PUBLIC_WIDGET_URL || 'http://localhost:5173'}/widget.js`}
+                    <Script
+                        src={`${process.env.NEXT_PUBLIC_WIDGET_URL || 'https://ragchat-widget.vercel.app'}/widget.js`}
                         strategy="lazyOnload"
                     />
                 </>

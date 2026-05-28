@@ -308,7 +308,7 @@ export default function InboxTab() {
                                                 {isUser ? '👤 Guest' : isAgent ? `🧑‍💼 Operator: ${msg.senderName || 'Agent'}` : '🤖 AI Agent'}
                                             </span>
                                             
-                                            <div className={`max-w-[70%] rounded-2xl px-4 py-2 text-xs leading-relaxed ${
+                                            <div className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-2 text-xs leading-relaxed ${
                                                 isUser 
                                                     ? 'bg-card text-foreground border rounded-tl-none shadow-sm' 
                                                     : isAgent 

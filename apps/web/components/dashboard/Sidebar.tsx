@@ -24,6 +24,11 @@ export default function Sidebar() {
         handleSignOut(() => router.push('/login'));
     };
 
+    const navTo = (tab: Parameters<typeof setActiveTab>[0]) => {
+        setActiveTab(tab);
+        setSidebarOpen(false);
+    };
+
     const unassignedCount = inboxConversations.filter(c => c.status === 'open' && c.mode === 'human').length;
 
 
@@ -66,7 +71,7 @@ export default function Sidebar() {
                 <Button
                     variant={activeTab === 'inbox' ? 'secondary' : 'ghost'}
                     className="w-full justify-start text-indigo-600 dark:text-indigo-400 font-semibold hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20"
-                    onClick={() => setActiveTab('inbox')}
+                    onClick={() => navTo('inbox')}
                 >
                     <Inbox size={18} className="mr-2" />
                     {sidebarOpen && (
@@ -84,7 +89,7 @@ export default function Sidebar() {
                 <Button
                     variant={activeTab === 'tickets' ? 'secondary' : 'ghost'}
                     className="w-full justify-start hover:bg-muted"
-                    onClick={() => setActiveTab('tickets')}
+                    onClick={() => navTo('tickets')}
                 >
                     <Trello size={18} className="mr-2 text-rose-500" />
                     {sidebarOpen && <span>Tickets Board</span>}
@@ -93,7 +98,7 @@ export default function Sidebar() {
                 <Button
                     variant={activeTab === 'bookings' ? 'secondary' : 'ghost'}
                     className="w-full justify-start hover:bg-muted"
-                    onClick={() => setActiveTab('bookings')}
+                    onClick={() => navTo('bookings')}
                 >
                     <Calendar size={18} className="mr-2 text-indigo-500" />
                     {sidebarOpen && <span>Bookings</span>}
@@ -102,7 +107,7 @@ export default function Sidebar() {
                 <Button
                     variant={activeTab === 'organization' ? 'secondary' : 'ghost'}
                     className="w-full justify-start hover:bg-muted"
-                    onClick={() => setActiveTab('organization')}
+                    onClick={() => navTo('organization')}
                 >
                     <Users size={18} className="mr-2 text-emerald-500" />
                     {sidebarOpen && <span>Organization</span>}
@@ -111,7 +116,7 @@ export default function Sidebar() {
                 <Button
                     variant={activeTab === 'knowledge' ? 'secondary' : 'ghost'}
                     className="w-full justify-start hover:bg-muted"
-                    onClick={() => setActiveTab('knowledge')}
+                    onClick={() => navTo('knowledge')}
                 >
                     <Database size={18} className="mr-2 text-violet-500" />
                     {sidebarOpen && <span>Knowledge Base</span>}
@@ -122,7 +127,7 @@ export default function Sidebar() {
                 <Button
                     variant={activeTab === 'analytics' ? 'secondary' : 'ghost'}
                     className="w-full justify-start hover:bg-muted"
-                    onClick={() => setActiveTab('analytics')}
+                    onClick={() => navTo('analytics')}
                 >
                     <BarChart3 size={18} className="mr-2 text-sky-500" />
                     {sidebarOpen && <span>Analytics</span>}
@@ -130,7 +135,7 @@ export default function Sidebar() {
                 <Button
                     variant={activeTab === 'settings' ? 'secondary' : 'ghost'}
                     className="w-full justify-start hover:bg-muted"
-                    onClick={() => setActiveTab('settings')}
+                    onClick={() => navTo('settings')}
                 >
                     <Settings size={18} className="mr-2 text-amber-500" />
                     {sidebarOpen && <span>Settings</span>}

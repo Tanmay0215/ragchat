@@ -664,8 +664,8 @@ export default function Home() {
               © {new Date().getFullYear()} RAGChat Inc. All rights reserved.
             </div>
             <div className="flex gap-4 sm:gap-6 text-xs sm:text-sm text-slate-400 font-medium">
-              <a href="#" className="hover:text-slate-600 transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-slate-600 transition-colors">Terms of Service</a>
+              <Link href="/privacy" className="hover:text-slate-600 transition-colors">Privacy Policy</Link>
+              <Link href="/terms" className="hover:text-slate-600 transition-colors">Terms of Service</Link>
             </div>
           </div>
         </div>
