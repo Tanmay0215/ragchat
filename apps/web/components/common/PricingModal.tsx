@@ -1,15 +1,10 @@
-import React from 'react';
-import { Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { motion, AnimatePresence } from 'framer-motion';
+"use client";
 
-// Inline Close Icon helper
-function X({ size }: { size: number }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-    );
-}
+import React, { useState } from 'react';
+import { Check, X, ArrowRight, Zap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
 
 interface PricingModalProps {
     isOpen: boolean;
@@ -17,12 +12,83 @@ interface PricingModalProps {
 }
 
 export function PricingModal({ isOpen, onClose }: PricingModalProps) {
+    const [annual, setAnnual] = useState(false);
+
+    const plans = [
+        {
+            key: 'free',
+            name: 'Free',
+            monthly: 0,
+            annualMonthly: 0,
+            annualTotal: 0,
+            highlight: false,
+            badge: null,
+            cta: 'Current Plan',
+            ctaDisabled: true,
+            features: [
+                '1 chatbot',
+                '200 messages / mo',
+                '2 documents per bot',
+                '5 MB max file size',
+                '1 team member',
+            ],
+            missing: ['Analytics', 'Human handoff', 'Remove branding', 'Webhooks', 'Priority support'],
+        },
+        {
+            key: 'pro',
+            name: 'Pro',
+            monthly: 19,
+            annualMonthly: 15,
+            annualTotal: 180,
+            highlight: true,
+            badge: 'Popular',
+            cta: 'Upgrade to Pro',
+            ctaDisabled: false,
+            features: [
+                '5 chatbots',
+                '3,000 messages / mo',
+                '20 documents per bot',
+                '20 MB max file size',
+                '5 team members',
+                'Full analytics',
+                'Human handoff inbox',
+                'Tickets & bookings',
+                'Remove branding',
+            ],
+            missing: ['Webhooks', 'Priority support'],
+        },
+        {
+            key: 'scale',
+            name: 'Scale',
+            monthly: 49,
+            annualMonthly: 39,
+            annualTotal: 468,
+            highlight: false,
+            badge: null,
+            cta: 'Upgrade to Scale',
+            ctaDisabled: false,
+            features: [
+                'Unlimited chatbots',
+                '15,000 messages / mo',
+                'Unlimited documents',
+                '50 MB max file size',
+                'Unlimited team members',
+                'Full analytics',
+                'Human handoff inbox',
+                'Tickets & bookings',
+                'Remove branding',
+                'Webhook notifications',
+                'Priority support',
+            ],
+            missing: [],
+        },
+    ];
+
     return (
         <AnimatePresence>
             {isOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    {/* Background Overlay */}
-                    <motion.div 
+                    <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -30,97 +96,127 @@ export function PricingModal({ isOpen, onClose }: PricingModalProps) {
                         className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
                     />
 
-                    {/* Modal Container */}
-                    <motion.div 
-                        initial={{ scale: 0.95, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 0.95, opacity: 0 }}
-                        className="bg-card rounded-[2rem] border shadow-2xl overflow-hidden max-w-3xl w-full p-6 md:p-8 z-10 relative text-foreground"
+                    <motion.div
+                        initial={{ scale: 0.95, opacity: 0, y: 8 }}
+                        animate={{ scale: 1, opacity: 1, y: 0 }}
+                        exit={{ scale: 0.95, opacity: 0, y: 8 }}
+                        transition={{ duration: 0.22, ease: 'easeOut' }}
+                        className="bg-white rounded-[2rem] border border-slate-200 shadow-2xl overflow-hidden max-w-3xl w-full z-10 relative text-slate-900 max-h-[90vh] overflow-y-auto"
                     >
-                        <button 
+                        {/* Close */}
+                        <button
                             onClick={onClose}
-                            className="absolute right-5 top-5 w-8 h-8 rounded-full bg-background border flex items-center justify-center text-muted-foreground hover:text-foreground shadow-sm"
+                            className="absolute right-5 top-5 w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200 transition-colors z-10"
                         >
                             <X size={14} />
                         </button>
 
-                        <div className="text-center mb-8">
-                            <div className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-indigo-600 mb-1">PRICING TIERS</div>
-                            <h3 className="text-xl font-black text-foreground">Scale RAGChat with your Support Volume</h3>
-                            <p className="text-xs text-muted-foreground mt-1">Upgrade your company allowance. Select a tier tailored to your inbox.</p>
-                        </div>
+                        <div className="p-6 sm:p-8">
+                            {/* Header */}
+                            <div className="text-center mb-6">
+                                <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#2A8E9E] mb-2">
+                                    <Zap size={11} /> Pricing Tiers
+                                </div>
+                                <h3 className="text-xl sm:text-2xl font-black text-slate-900">Scale with your support volume</h3>
+                                <p className="text-xs text-slate-500 mt-1.5 font-medium">Predictable pricing. No hidden fees. Cancel anytime.</p>
+                            </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-                            {/* Free plan card */}
-                            <Card className="bg-card border rounded-2xl flex flex-col justify-between p-5 relative">
-                                <div className="space-y-4">
-                                    <div>
-                                        <h4 className="font-extrabold text-xs text-muted-foreground uppercase tracking-wider">Free</h4>
-                                        <div className="flex items-baseline mt-1.5">
-                                            <span className="text-2xl font-black text-foreground">$0</span>
-                                            <span className="text-[10px] text-muted-foreground font-bold ml-1">/ month</span>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2 border-t pt-3 text-[10px] text-muted-foreground font-medium">
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 1 Chatbot</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 200 Msg allowance / mo</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 2 documents limit</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 1 seat member</div>
-                                    </div>
+                            {/* Billing toggle */}
+                            <div className="flex justify-center mb-6">
+                                <div className="inline-flex items-center gap-1 bg-slate-100 rounded-full p-1 text-xs font-semibold">
+                                    <button
+                                        onClick={() => setAnnual(false)}
+                                        className={`px-4 py-1.5 rounded-full transition-all ${!annual ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
+                                    >
+                                        Monthly
+                                    </button>
+                                    <button
+                                        onClick={() => setAnnual(true)}
+                                        className={`px-4 py-1.5 rounded-full transition-all flex items-center gap-1.5 ${annual ? 'bg-white shadow text-slate-900' : 'text-slate-500'}`}
+                                    >
+                                        Annual
+                                        <span className="bg-[#2A8E9E] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">Save 20%</span>
+                                    </button>
                                 </div>
-                                <Button disabled className="w-full mt-6 h-8 text-[10px] font-bold rounded-full bg-muted border text-muted-foreground">
-                                    Current Plan
-                                </Button>
-                            </Card>
+                            </div>
 
-                            {/* Pro plan card */}
-                            <Card className="bg-card border-2 border-indigo-650 rounded-2xl flex flex-col justify-between p-5 relative shadow-md shadow-indigo-500/5">
-                                <div className="absolute top-2.5 right-2.5 bg-indigo-50 text-indigo-600 text-[8px] font-extrabold tracking-wider px-2 py-0.5 rounded-full uppercase border border-indigo-100">
-                                    Popular
-                                </div>
-                                <div className="space-y-4">
-                                    <div>
-                                        <h4 className="font-extrabold text-xs text-indigo-600 uppercase tracking-wider">Pro</h4>
-                                        <div className="flex items-baseline mt-1.5">
-                                            <span className="text-2xl font-black text-foreground">$19</span>
-                                            <span className="text-[10px] text-muted-foreground font-bold ml-1">/ month</span>
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2 border-t pt-3 text-[10px] text-muted-foreground font-medium">
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 3,000 Msg allowance / mo</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 20 documents limit</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 5 team members</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Ticket & Booking system</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Remove branding</div>
-                                    </div>
-                                </div>
-                                <Button onClick={onClose} className="w-full mt-6 h-8 text-[10px] font-bold rounded-full bg-indigo-600 hover:bg-indigo-700 text-white">
-                                    Upgrade
-                                </Button>
-                            </Card>
+                            {/* Plan cards */}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                {plans.map((plan) => (
+                                    <div
+                                        key={plan.key}
+                                        className={`relative rounded-2xl border flex flex-col p-5 ${
+                                            plan.highlight
+                                                ? 'border-[#2A8E9E] ring-1 ring-[#2A8E9E] bg-[#f7fbfc]'
+                                                : 'border-slate-200 bg-white'
+                                        }`}
+                                    >
+                                        {plan.badge && (
+                                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-[#2A8E9E] text-white text-[9px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full whitespace-nowrap">
+                                                {plan.badge}
+                                            </div>
+                                        )}
 
-                            {/* Scale plan card */}
-                            <Card className="bg-card border rounded-2xl flex flex-col justify-between p-5 relative">
-                                <div className="space-y-4">
-                                    <div>
-                                        <h4 className="font-extrabold text-xs text-muted-foreground uppercase tracking-wider">Scale</h4>
-                                        <div className="flex items-baseline mt-1.5">
-                                            <span className="text-2xl font-black text-foreground">$49</span>
-                                            <span className="text-[10px] text-muted-foreground font-bold ml-1">/ month</span>
+                                        <div className="mb-4 mt-1">
+                                            <h4 className={`text-[10px] font-extrabold uppercase tracking-widest mb-2 ${plan.highlight ? 'text-[#2A8E9E]' : 'text-slate-400'}`}>
+                                                {plan.name}
+                                            </h4>
+                                            <div className="flex items-baseline gap-1">
+                                                <span className="text-2xl font-black text-slate-900">
+                                                    ${annual && plan.annualMonthly > 0 ? plan.annualMonthly : plan.monthly}
+                                                </span>
+                                                <span className="text-[10px] text-slate-400 font-bold">/ mo</span>
+                                            </div>
+                                            {annual && plan.annualTotal > 0 && (
+                                                <p className="text-[10px] text-slate-400 mt-0.5">Billed ${plan.annualTotal}/year</p>
+                                            )}
                                         </div>
+
+                                        <div className="flex-1 space-y-1.5 mb-4">
+                                            {plan.features.map((f) => (
+                                                <div key={f} className="flex items-start gap-1.5 text-[11px] text-slate-600 font-medium">
+                                                    <Check size={11} className="text-[#2A8E9E] mt-0.5 shrink-0" />
+                                                    <span>{f}</span>
+                                                </div>
+                                            ))}
+                                            {plan.missing.map((f) => (
+                                                <div key={f} className="flex items-start gap-1.5 text-[11px] text-slate-300 font-medium">
+                                                    <X size={11} className="mt-0.5 shrink-0" />
+                                                    <span>{f}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        {plan.ctaDisabled ? (
+                                            <Button
+                                                disabled
+                                                className="w-full h-8 text-[10px] font-bold rounded-full bg-slate-100 border text-slate-400 cursor-not-allowed"
+                                            >
+                                                {plan.cta}
+                                            </Button>
+                                        ) : (
+                                            <Link href="/signup" onClick={onClose}>
+                                                <Button
+                                                    className={`w-full h-8 text-[10px] font-bold rounded-full flex items-center justify-center gap-1 ${
+                                                        plan.highlight
+                                                            ? 'bg-[#2A8E9E] hover:bg-[#227582] text-white'
+                                                            : 'bg-slate-900 hover:bg-slate-800 text-white'
+                                                    }`}
+                                                >
+                                                    {plan.cta} <ArrowRight size={11} />
+                                                </Button>
+                                            </Link>
+                                        )}
                                     </div>
-                                    <div className="space-y-2 border-t pt-3 text-[10px] text-muted-foreground font-medium">
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> 15,000 Msg allowance / mo</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Unlimited documents</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Unlimited seat members</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Ticket & Booking system</div>
-                                        <div className="flex items-center gap-1.5"><Check size={12} className="text-indigo-600" /> Priority support</div>
-                                    </div>
-                                </div>
-                                <Button onClick={onClose} className="w-full mt-6 h-8 text-[10px] font-bold rounded-full bg-slate-800 hover:bg-slate-900 text-white">
-                                    Upgrade
-                                </Button>
-                            </Card>
+                                ))}
+                            </div>
+
+                            <p className="text-center text-[10px] text-slate-400 font-medium mt-5">
+                                All paid plans include a 14-day free trial. No credit card required.{' '}
+                                <Link href="/pricing" onClick={onClose} className="text-[#2A8E9E] hover:underline">
+                                    Full comparison →
+                                </Link>
+                            </p>
                         </div>
                     </motion.div>
                 </div>

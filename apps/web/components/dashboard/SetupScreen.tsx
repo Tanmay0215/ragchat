@@ -120,7 +120,7 @@ export default function SetupScreen() {
                 />
 
                 {/* Animated Form Container */}
-                <div className="w-full flex items-center justify-center min-h-[460px]">
+                <div className="w-full flex items-center justify-center min-h-[380px] sm:min-h-[460px]">
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={currentStep}

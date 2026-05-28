@@ -43,7 +43,7 @@ export default function AnalyticsTab() {
                 ) : (
                     <>
                         {/* Stats grid */}
-                        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
                             <Card>
                                 <CardContent className="pt-4 text-center">
                                     <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-wider">Total Tokens</p>

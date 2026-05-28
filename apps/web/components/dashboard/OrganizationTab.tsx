@@ -62,7 +62,7 @@ export default function OrganizationTab() {
 
     return (
         <div className="flex-1 overflow-y-auto p-6 space-y-6 bg-muted/10 text-foreground selection:bg-indigo-500 selection:text-white">
-            <div className="max-w-7xl space-y-6 animate-fade-in">
+            <div className="max-w-7xl mx-auto space-y-6 animate-fade-in">
                 
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">

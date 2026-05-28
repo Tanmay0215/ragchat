@@ -108,7 +108,7 @@ export default function AuthSlider({ defaultMode = "signin" }: { defaultMode?: "
   };
 
   return (
-    <div className="relative w-full max-w-4xl min-h-[600px] bg-white rounded-[2rem] border border-slate-200 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col md:flex-row">
+    <div className="relative w-full max-w-4xl min-h-[500px] sm:min-h-[600px] bg-white rounded-2xl sm:rounded-[2rem] border border-slate-200 shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col md:flex-row">
       
       {/* Background patterns */}
       <div className="absolute inset-0 z-0 pointer-events-none bg-grid-pattern opacity-40"></div>

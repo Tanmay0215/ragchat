@@ -238,7 +238,7 @@ export default function BookingsTab() {
     return (
         <div className="flex-1 overflow-hidden flex flex-col bg-muted/10">
             {/* Tab Header Viewport */}
-            <div className="border-b bg-card shrink-0 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 select-none">
+            <div className="border-b bg-card shrink-0 p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 select-none">
                 <div className="space-y-1">
                     <h1 className="text-xl font-bold tracking-tight flex items-center gap-2">
                         <CalendarIcon className="text-indigo-600 shrink-0" size={20} /> Booking & Appointments Cockpit
@@ -290,7 +290,7 @@ export default function BookingsTab() {
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.2 }}
-                            className="p-6 space-y-6 max-w-7xl"
+                            className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto"
                         >
 
                             {/* Schedule board or scannable listing */}
@@ -677,7 +677,7 @@ export default function BookingsTab() {
                             animate={{ x: 0 }}
                             exit={{ x: '100%' }}
                             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                            className="w-96 bg-card border-l h-full relative z-10 p-6 flex flex-col justify-between shadow-2xl select-none"
+                            className="w-full sm:w-96 bg-card border-l h-full relative z-10 p-6 flex flex-col justify-between shadow-2xl select-none"
                         >
                             <div className="space-y-6">
                                 <div className="flex items-center justify-between border-b pb-4">
