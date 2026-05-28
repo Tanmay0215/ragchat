@@ -1,5 +1,4 @@
 import express from 'express';
-import cors from 'cors';
 import chatbotsRouter from './chatbots.router';
 import documentsRouter from './documents.router';
 import chatRouter from './chat.router';
@@ -9,24 +8,18 @@ import organizationsRouter from './organizations.router';
 import uploadRouter from './upload.router';
 import ticketsRouter from './tickets.router';
 import bookingsRouter from './bookings.router';
+import { dashboardCors, widgetCors } from '../middleware/cors';
 
 const router = express.Router();
 
-const publicCors = cors({
-    origin: true,
-    credentials: true,
-    methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-});
-
-router.use('/chatbots', chatbotsRouter);
-router.use('/chatbots', documentsRouter);
-router.use('/chat', publicCors, chatRouter);
-router.use('/conversations', conversationsRouter);
-router.use('/public', publicCors, publicRouter);
-router.use('/organizations', organizationsRouter);
-router.use('/upload', uploadRouter);
-router.use('/tickets', ticketsRouter);
-router.use('/bookings', bookingsRouter);
+router.use('/chatbots', dashboardCors, chatbotsRouter);
+router.use('/chatbots', dashboardCors, documentsRouter);
+router.use('/chat', widgetCors, chatRouter);
+router.use('/conversations', dashboardCors, conversationsRouter);
+router.use('/public', widgetCors, publicRouter);
+router.use('/organizations', dashboardCors, organizationsRouter);
+router.use('/upload', dashboardCors, uploadRouter);
+router.use('/tickets', dashboardCors, ticketsRouter);
+router.use('/bookings', dashboardCors, bookingsRouter);
 
 export default router;
