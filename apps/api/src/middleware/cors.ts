@@ -15,6 +15,7 @@ export const dashboardAllowedOrigins = compactOrigins([
   process.env.WEB_URL,
   'http://localhost:3000',
   'http://localhost:3001',
+  'http://localhost:3002',
 ]);
 
 export const dashboardCors = cors({

@@ -9,6 +9,7 @@ import uploadRouter from './upload.router';
 import ticketsRouter from './tickets.router';
 import bookingsRouter from './bookings.router';
 import contactRouter from './contact.router';
+import adminRouter from './admin.router';
 import { dashboardCors, widgetCors } from '../middleware/cors';
 
 const router = express.Router();
@@ -23,5 +24,6 @@ router.use('/upload', dashboardCors, uploadRouter);
 router.use('/tickets', dashboardCors, ticketsRouter);
 router.use('/bookings', dashboardCors, bookingsRouter);
 router.use('/contact', widgetCors, contactRouter);
+router.use('/admin', dashboardCors, adminRouter);
 
 export default router;
