@@ -292,3 +292,17 @@ export const bookingAvailabilityRelations = relations(bookingAvailability, ({ on
   }),
 }));
 
+export const demoRequest = pgTable("DemoRequest", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  company: text("company"),
+  companySize: text("companySize"),
+  useCase: text("useCase"),
+  preferredSlot: text("preferredSlot"),
+  message: text("message"),
+  status: text("status").default("new").notNull(), // 'new' | 'contacted' | 'done'
+  createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
+});
+

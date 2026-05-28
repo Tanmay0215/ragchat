@@ -91,10 +91,13 @@ export default function Home() {
             <Link href="/pricing" className="text-slate-600 font-medium text-sm hover:text-slate-900 transition-colors">Pricing</Link>
             <a href="#learn" className="text-slate-600 font-medium text-sm hover:text-slate-900 transition-colors">Learn</a>
           </nav>
-          
+
           <div className="flex items-center gap-3 sm:gap-4">
             <Link href="/login" className="hidden sm:flex items-center justify-center px-5 py-2.5 rounded-full font-semibold text-sm text-slate-600 hover:text-slate-900 transition-all hover:bg-slate-50">
               Login
+            </Link>
+            <Link href="/contact" className="hidden lg:flex items-center justify-center px-5 py-2.5 rounded-full font-semibold text-sm border border-slate-200 text-slate-700 hover:border-[#2A8E9E] hover:text-[#2A8E9E] transition-all">
+              Book a Demo
             </Link>
             <Link href="/signup" className="hidden sm:flex items-center justify-center px-5 sm:px-6 py-2 sm:py-2.5 rounded-full font-semibold text-sm bg-[#2A8E9E] text-white hover:bg-[#227582] transition-all hover:-translate-y-0.5 shadow-glow active:scale-95">
               Get Started
@@ -142,15 +145,22 @@ export default function Home() {
               Learn
             </a>
             <div className="flex flex-col gap-3 pt-4">
-              <Link 
-                href="/login" 
+              <Link
+                href="/login"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-center py-3 rounded-full font-bold text-sm text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-200"
               >
                 Login
               </Link>
-              <Link 
-                href="/signup" 
+              <Link
+                href="/contact"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center py-3 rounded-full font-bold text-sm text-[#2A8E9E] bg-[#2A8E9E]/8 hover:bg-[#2A8E9E]/15 transition-colors border border-[#2A8E9E]/30"
+              >
+                Book a Demo
+              </Link>
+              <Link
+                href="/signup"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex items-center justify-center py-3 rounded-full font-bold text-sm bg-[#2A8E9E] text-white hover:bg-[#227582] transition-colors shadow-glow"
               >
@@ -521,6 +531,90 @@ export default function Home() {
                 <p className="text-sm sm:text-base text-slate-400 leading-relaxed font-medium">
                   Paste the 2-line widget code on your site and watch the AI instantly resolve customer queries.
                 </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── BOOK A DEMO CTA ────────────────────────── */}
+      <section className="bg-white py-16 sm:py-24 px-6">
+        <div className="max-w-5xl mx-auto">
+          <div className="rounded-[32px] sm:rounded-[40px] border border-slate-200 overflow-hidden shadow-[0_20px_60px_-15px_rgba(0,0,0,0.06)] grid lg:grid-cols-2">
+            {/* Left: copy */}
+            <div className="bg-[#F4F7F8] p-8 sm:p-12 flex flex-col justify-center">
+              <div className="inline-flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#2A8E9E] mb-4">
+                <span className="w-2 h-2 rounded-full bg-[#2A8E9E] animate-pulse" />
+                Free · 20 minutes · No prep needed
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 leading-[1.1] tracking-tight mb-4">
+                See your support bot<br />live before you commit.
+              </h2>
+              <p className="text-slate-500 text-base leading-7 mb-8 font-medium">
+                We&apos;ll upload your docs, set up your chatbot, and embed it on a test page — live on the call. Walk away with a working AI agent or it&apos;s on us.
+              </p>
+              <div className="space-y-3 mb-8">
+                {[
+                  'Your actual documents, not a generic demo',
+                  'See 80% ticket deflection in your own data',
+                  'Answers within hours, not days',
+                ].map(item => (
+                  <div key={item} className="flex items-start gap-3">
+                    <div className="w-5 h-5 rounded-full bg-[#2A8E9E]/15 flex items-center justify-center shrink-0 mt-0.5">
+                      <CheckCircle2 size={12} className="text-[#2A8E9E]" />
+                    </div>
+                    <span className="text-sm text-slate-700 font-medium">{item}</span>
+                  </div>
+                ))}
+              </div>
+              <Link
+                href="/contact"
+                className="inline-flex items-center gap-2 self-start px-7 py-3.5 rounded-full font-bold text-sm bg-[#2A8E9E] text-white hover:bg-[#227582] transition-all hover:-translate-y-0.5 shadow-glow"
+              >
+                Book a free demo <ArrowRight size={15} />
+              </Link>
+            </div>
+
+            {/* Right: social proof */}
+            <div className="bg-white p-8 sm:p-12 flex flex-col justify-center gap-6 border-t lg:border-t-0 lg:border-l border-slate-200">
+              <blockquote className="space-y-4">
+                <p className="text-slate-700 text-sm leading-7 font-medium italic">
+                  &ldquo;We saw the demo on Monday. By Thursday it was live on our site and handling 60% of our support volume. The fastest ROI we&apos;ve shipped this year.&rdquo;
+                </p>
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-[#2A8E9E]/15 border border-[#2A8E9E]/20 flex items-center justify-center text-sm font-extrabold text-[#2A8E9E]">S</div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Sarah K.</p>
+                    <p className="text-[10px] text-slate-400 font-medium">Head of Customer Success</p>
+                  </div>
+                </div>
+              </blockquote>
+
+              <div className="border-t border-slate-100 pt-6 grid grid-cols-3 gap-4">
+                {[
+                  { val: '3k+', lbl: 'Teams onboarded' },
+                  { val: '80%', lbl: 'Ticket deflection' },
+                  { val: '20m', lbl: 'To a working bot' },
+                ].map(({ val, lbl }) => (
+                  <div key={lbl} className="text-center">
+                    <div className="text-2xl font-black text-slate-900">{val}</div>
+                    <div className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-1">{lbl}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t border-slate-100 pt-6 space-y-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">What happens after you book</p>
+                {[
+                  'Confirmation email within a few hours',
+                  '20-min video call — you drive the demo',
+                  'Walk away with your bot live or a free trial',
+                ].map((step, i) => (
+                  <div key={step} className="flex items-start gap-3 text-xs text-slate-600 font-medium">
+                    <div className="w-5 h-5 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-black text-slate-500 shrink-0">{i + 1}</div>
+                    {step}
+                  </div>
+                ))}
               </div>
             </div>
           </div>
