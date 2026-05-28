@@ -28,9 +28,20 @@ export default function Sidebar() {
 
 
     return (
-        <aside className={`bg-card border-r flex flex-col shrink-0 transition-all duration-300 relative z-10 ${
-            sidebarOpen ? 'w-64' : 'w-[70px]'
-        }`}>
+        <>
+            {/* Backdrop Overlay for mobile drawer */}
+            {sidebarOpen && (
+                <div 
+                    className="fixed inset-0 bg-black/45 backdrop-blur-xs z-40 md:hidden animate-in fade-in duration-200"
+                    onClick={() => setSidebarOpen(false)}
+                />
+            )}
+            
+            <aside className={`bg-card border-r flex flex-col shrink-0 transition-all duration-300 fixed md:relative inset-y-0 left-0 z-45 md:z-10 ${
+                sidebarOpen 
+                    ? 'w-64 translate-x-0' 
+                    : 'w-[70px] -translate-x-full md:translate-x-0'
+            }`}>
             <div className="p-4 border-b flex items-center justify-between shrink-0 h-[70px]">
                 {sidebarOpen && (
                     <div className="flex items-center gap-2 truncate">
@@ -134,5 +145,6 @@ export default function Sidebar() {
                 </Button>
             </div>
         </aside>
+    </>
     );
 }

@@ -414,14 +414,14 @@ export default function BookingsTab() {
                                                         });
                                                         setShowCreateModal(true);
                                                     }}
-                                                    className={`min-h-[105px] border rounded-2xl p-2.5 transition-all cursor-pointer relative group flex flex-col justify-between ${
+                                                    className={`min-h-[60px] sm:min-h-[105px] border rounded-xl sm:rounded-2xl p-1 sm:p-2.5 transition-all cursor-pointer relative group flex flex-col justify-between ${
                                                         isCurrentMonth 
                                                             ? 'bg-card hover:bg-muted/10 border-slate-200' 
                                                             : 'bg-muted/10 text-slate-400 border-dashed border-slate-100 hover:bg-muted/20'
                                                     } ${isToday ? 'ring-2 ring-indigo-500 bg-indigo-50/20' : ''}`}
                                                 >
                                                     {/* Day number */}
-                                                    <div className="flex items-center justify-between mb-1.5">
+                                                    <div className="flex items-center justify-between mb-1 sm:mb-1.5">
                                                         <span className={`text-[10px] font-black rounded-full h-5 w-5 flex items-center justify-center ${
                                                             isToday 
                                                                 ? 'bg-indigo-600 text-white shadow-sm' 
@@ -431,14 +431,14 @@ export default function BookingsTab() {
                                                         </span>
                                                         
                                                         {dayBookings.length > 0 && (
-                                                            <span className="text-[8px] bg-slate-100 border text-slate-700 font-extrabold px-1.5 py-0.5 rounded-full">
+                                                            <span className="text-[8px] bg-slate-100 border text-slate-700 font-extrabold px-1.5 py-0.5 rounded-full hidden sm:inline-block">
                                                                 {dayBookings.length}
                                                             </span>
                                                         )}
                                                     </div>
                                                     
-                                                    {/* Bookings bullet/pill list */}
-                                                    <div className="space-y-1 flex-1 overflow-y-auto max-h-[70px] pr-0.5" onClick={(e) => e.stopPropagation()}>
+                                                    {/* Bookings bullet/pill list (desktop only) */}
+                                                    <div className="hidden md:block space-y-1 flex-1 overflow-y-auto max-h-[70px] pr-0.5" onClick={(e) => e.stopPropagation()}>
                                                         {dayBookings.slice(0, 3).map(b => {
                                                             const timeStr = new Date(b.startTime).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
                                                             
@@ -466,6 +466,25 @@ export default function BookingsTab() {
                                                             <div className="text-[7px] font-bold text-center text-muted-foreground bg-muted py-0.5 rounded">
                                                                 + {dayBookings.length - 3} more
                                                             </div>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Mobile dot indicator */}
+                                                    <div className="flex md:hidden items-center justify-center gap-0.5 mt-1 overflow-hidden h-1.5 w-full">
+                                                        {dayBookings.slice(0, 3).map(b => (
+                                                            <span 
+                                                                key={b.id} 
+                                                                className={`w-1 h-1 rounded-full shrink-0 ${
+                                                                    b.status === 'confirmed'
+                                                                        ? 'bg-emerald-550 bg-emerald-500'
+                                                                        : b.status === 'cancelled'
+                                                                            ? 'bg-rose-550 bg-rose-500'
+                                                                            : 'bg-indigo-550 bg-indigo-500'
+                                                                }`} 
+                                                            />
+                                                        ))}
+                                                        {dayBookings.length > 3 && (
+                                                            <span className="w-1 h-1 rounded-full bg-slate-400 shrink-0" />
                                                         )}
                                                     </div>
                                                 </div>

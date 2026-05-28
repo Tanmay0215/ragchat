@@ -2,10 +2,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { 
-    Inbox, Send, CheckCircle2, Trash2, Star, Edit2, Check, Calendar
+    Inbox, Send, CheckCircle2, Trash2, Star, Edit2, Check, Calendar, ChevronLeft, Info, Menu, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -58,6 +59,7 @@ export default function InboxTab() {
     const [ticketDesc, setTicketDesc] = useState('');
     const [ticketPriority, setTicketPriority] = useState('medium');
     const [ticketStatus, setTicketStatus] = useState('todo');
+    const [showMobileTelemetry, setShowMobileTelemetry] = useState(false);
 
     // Initial and interval polling for conversations
     useEffect(() => {
@@ -99,7 +101,7 @@ export default function InboxTab() {
     return (
         <div className="flex-1 flex overflow-hidden bg-background">
             {/* Column 1 - Conversations List */}
-            <div className="w-[300px] border-r flex flex-col bg-card shrink-0">
+            <div className={cn("w-full border-r flex flex-col bg-card shrink-0 md:w-[300px]", inboxCurrentConvId ? "hidden md:flex" : "flex")}>
                 <div className="p-4 border-b h-[70px] flex items-center justify-between shrink-0">
                     <div className="flex items-center gap-2">
                         <Inbox size={18} className="text-indigo-500" />
@@ -209,30 +211,40 @@ export default function InboxTab() {
             </div>
 
             {/* Column 2 - Main Operator Feed */}
-            <div className="flex-1 flex flex-col overflow-hidden bg-muted/10">
+            <div className={cn("flex-1 flex flex-col overflow-hidden bg-muted/10", !inboxCurrentConvId ? "hidden md:flex" : "flex")}>
                 {activeInboxConversation ? (
                     <>
                         {/* Thread Header */}
-                        <div className="px-6 py-3 border-b bg-card flex justify-between items-center h-[70px] shrink-0">
-                            <div>
-                                <h3 className="font-bold text-sm truncate max-w-sm">
-                                    {activeInboxConversation.title || "Active Guest Support Chat"}
-                                </h3>
-                                <p className="text-[11px] text-muted-foreground truncate">
-                                    ID: <span className="font-mono">{activeInboxConversation.id}</span>
-                                </p>
+                        <div className="px-4 sm:px-6 py-3 border-b bg-card flex justify-between items-center h-[70px] shrink-0 gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                                {/* Back button for mobile */}
+                                <button 
+                                    onClick={() => setInboxCurrentConvId(null)}
+                                    className="flex md:hidden p-1.5 rounded-lg border hover:bg-muted text-muted-foreground transition-colors shrink-0"
+                                >
+                                    <ChevronLeft size={16} />
+                                </button>
+                                <div className="min-w-0">
+                                    <h3 className="font-bold text-sm truncate max-w-[150px] sm:max-w-xs md:max-w-sm">
+                                        {activeInboxConversation.title || "Active Guest Support Chat"}
+                                    </h3>
+                                    <p className="text-[10px] text-muted-foreground truncate">
+                                        ID: <span className="font-mono">{activeInboxConversation.id.slice(0, 8)}...</span>
+                                    </p>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-2">
+                            
+                            <div className="flex items-center gap-1.5 shrink-0">
                                 <Button 
                                     variant="outline" 
                                     size="sm" 
                                     onClick={() => handleToggleInboxMode(activeInboxConversation.mode)}
-                                    className="text-xs h-8"
+                                    className="text-xs h-8 hidden sm:flex"
                                 >
                                     {activeInboxConversation.mode === 'human' ? (
                                         <>🤖 Handback to AI</>
                                     ) : (
-                                        <>🧑‍💼 Take Over Mode</>
+                                        <>🧑‍💼 Take Over</>
                                     )}
                                 </Button>
 
@@ -240,13 +252,22 @@ export default function InboxTab() {
                                     variant={activeInboxConversation.status === 'open' ? 'secondary' : 'default'} 
                                     size="sm"
                                     onClick={() => handleToggleInboxStatus(activeInboxConversation.status)}
-                                    className="text-xs h-8"
+                                    className="text-xs h-8 px-2.5 sm:px-3"
                                 >
                                     {activeInboxConversation.status === 'open' ? (
-                                        <><CheckCircle2 size={14} className="mr-1 text-emerald-500" /> Close Chat</>
+                                        <><CheckCircle2 size={13} className="sm:mr-1 text-emerald-500" /><span className="hidden sm:inline">Close Chat</span></>
                                     ) : (
-                                        <>Reopen Chat</>
+                                        <>Reopen</>
                                     )}
+                                </Button>
+                                
+                                <Button 
+                                    variant="outline" 
+                                    size="icon" 
+                                    onClick={() => setShowMobileTelemetry(!showMobileTelemetry)}
+                                    className="lg:hidden h-8 w-8 hover:bg-muted shrink-0"
+                                >
+                                    <Info size={15} />
                                 </Button>
                             </div>
                         </div>
@@ -352,20 +373,41 @@ export default function InboxTab() {
 
             {/* Column 3 - Right Telemetry Info Dashboard */}
             {activeInboxConversation && (
-                <div className="w-[240px] border-l bg-card flex flex-col p-4 space-y-4 shrink-0 text-xs overflow-y-auto">
-                    <div className="flex items-center justify-between border-b pb-2">
-                        <h3 className="font-bold text-xs uppercase text-muted-foreground tracking-wide">Customer Profile</h3>
-                        <button
-                            onClick={() => handleUpdateConversation(activeInboxConversation.id, { isBookmarked: !activeInboxConversation.isBookmarked })}
-                            className="text-muted-foreground hover:text-yellow-400 focus:outline-none transition-colors p-1 rounded-md hover:bg-muted/50"
-                            title={activeInboxConversation.isBookmarked ? "Unstar conversation" : "Star conversation"}
-                        >
-                            <Star 
-                                size={14} 
-                                className={activeInboxConversation.isBookmarked ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"} 
-                            />
-                        </button>
-                    </div>
+                <>
+                    {/* Backdrop Overlay for mobile telemetry drawer */}
+                    {showMobileTelemetry && (
+                        <div 
+                            className="fixed inset-0 bg-black/45 backdrop-blur-xs z-40 lg:hidden animate-in fade-in duration-200"
+                            onClick={() => setShowMobileTelemetry(false)}
+                        />
+                    )}
+                    
+                    <div className={cn(
+                        "bg-card flex flex-col p-4 space-y-4 shrink-0 text-xs overflow-y-auto border-l transition-all duration-300",
+                        "fixed inset-y-0 right-0 z-45 h-full w-[280px] lg:relative lg:translate-x-0 lg:z-0 lg:w-[240px]",
+                        showMobileTelemetry ? "translate-x-0" : "translate-x-full"
+                    )}>
+                        <div className="flex items-center justify-between border-b pb-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <button 
+                                    onClick={() => setShowMobileTelemetry(false)}
+                                    className="lg:hidden p-1 rounded-lg border hover:bg-muted text-slate-500 hover:text-slate-800 transition-colors shrink-0"
+                                >
+                                    <X size={12} />
+                                </button>
+                                <h3 className="font-bold text-xs uppercase text-muted-foreground tracking-wide truncate">Customer Profile</h3>
+                            </div>
+                            <button
+                                onClick={() => handleUpdateConversation(activeInboxConversation.id, { isBookmarked: !activeInboxConversation.isBookmarked })}
+                                className="text-muted-foreground hover:text-yellow-400 focus:outline-none transition-colors p-1 rounded-md hover:bg-muted/50 shrink-0"
+                                title={activeInboxConversation.isBookmarked ? "Unstar conversation" : "Star conversation"}
+                            >
+                                <Star 
+                                    size={14} 
+                                    className={activeInboxConversation.isBookmarked ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground"} 
+                                />
+                            </button>
+                        </div>
                     
                     <div className="space-y-3">
                         <div>
@@ -531,6 +573,7 @@ export default function InboxTab() {
                         </div>
                     </div>
                 </div>
+            </>
             )}
 
             {/* Create Ticket Modal Overlay */}

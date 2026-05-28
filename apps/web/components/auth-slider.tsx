@@ -115,8 +115,8 @@ export default function AuthSlider({ defaultMode = "signin" }: { defaultMode?: "
 
       {/* --- LEFT SIDE (SIGN IN FORM) --- */}
       <div className={cn(
-        "absolute top-0 left-0 w-full md:w-1/2 h-full flex items-center justify-center p-8 md:p-12 transition-opacity duration-500 ease-in-out z-10",
-        !isSignUp ? "opacity-100 pointer-events-auto" : "opacity-0 md:opacity-0 pointer-events-none"
+        "w-full md:w-1/2 flex items-center justify-center p-6 sm:p-8 md:p-12 transition-all duration-500 ease-in-out z-10",
+        !isSignUp ? "relative md:absolute md:top-0 md:left-0 md:h-full opacity-100 pointer-events-auto block" : "absolute top-0 left-0 opacity-0 pointer-events-none hidden md:flex md:h-full"
       )}>
         <div className="w-full max-w-sm space-y-8 relative z-10">
           <div className="flex flex-col mb-6">
@@ -215,8 +215,8 @@ export default function AuthSlider({ defaultMode = "signin" }: { defaultMode?: "
 
       {/* --- RIGHT SIDE (SIGN UP FORM) --- */}
       <div className={cn(
-        "absolute top-0 right-0 w-full md:w-1/2 h-full flex items-center justify-center p-8 md:p-12 transition-opacity duration-500 ease-in-out z-10",
-        isSignUp ? "opacity-100 pointer-events-auto" : "opacity-0 md:opacity-0 pointer-events-none"
+        "w-full md:w-1/2 flex items-center justify-center p-6 sm:p-8 md:p-12 transition-all duration-500 ease-in-out z-10",
+        isSignUp ? "relative md:absolute md:top-0 md:right-0 md:h-full opacity-100 pointer-events-auto block" : "absolute top-0 right-0 opacity-0 pointer-events-none hidden md:flex md:h-full"
       )}>
         <div className="w-full max-w-sm space-y-6 relative z-10">
           <div className="flex flex-col mb-4">

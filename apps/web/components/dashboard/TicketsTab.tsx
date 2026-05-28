@@ -118,9 +118,9 @@ export default function TicketsTab() {
     return (
         <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
             {/* Header Area */}
-            <div className="px-6 py-4 border-b h-[70px] flex items-center justify-between shrink-0 bg-card">
+            <div className="px-4 sm:px-6 py-3 border-b min-h-[70px] h-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0 bg-card">
                 <div className="flex items-center gap-2">
-                    <div className="p-2 bg-rose-50 dark:bg-rose-950/20 text-rose-500 rounded-lg">
+                    <div className="p-2 bg-rose-50 dark:bg-rose-950/20 text-rose-500 rounded-lg shrink-0">
                         <Trello size={20} className="animate-pulse" />
                     </div>
                     <div>
@@ -129,21 +129,21 @@ export default function TicketsTab() {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-row flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                     {/* Search Field */}
-                    <div className="relative w-56">
+                    <div className="relative flex-1 sm:w-56 sm:flex-initial">
                         <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
                             placeholder="Search tickets..."
-                            className="pl-8 h-8 text-xs bg-muted/40 border-indigo-100/50 focus-visible:ring-indigo-500"
+                            className="pl-8 h-8 text-xs bg-muted/40 border-indigo-100/50 focus-visible:ring-indigo-500 w-full"
                         />
                     </div>
 
                     <Button 
                         onClick={() => openCreateModal()}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-8 shadow-sm flex items-center gap-1.5"
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-8 shadow-sm flex items-center gap-1.5 shrink-0"
                     >
                         <Plus size={15} /> Create Ticket
                     </Button>
@@ -157,7 +157,7 @@ export default function TicketsTab() {
                     <span className="text-xs text-muted-foreground">Loading ticket board...</span>
                 </div>
             ) : (
-                <div className="flex-1 p-6 grid grid-cols-3 gap-6 overflow-hidden min-h-0 bg-muted/10">
+                <div className="flex-1 p-4 md:p-6 flex flex-row overflow-x-auto gap-4 md:grid md:grid-cols-3 md:gap-6 min-h-0 bg-muted/10">
                     {columns.map(col => {
                         const colTickets = getColumnTickets(col.id);
                         const isDraggingOver = dragOverColumn === col.id;
@@ -171,7 +171,7 @@ export default function TicketsTab() {
                                 }}
                                 onDragLeave={() => setDragOverColumn(null)}
                                 onDrop={e => handleDrop(e, col.id)}
-                                className={`flex flex-col rounded-2xl border bg-card/65 dark:bg-card/35 backdrop-blur-md h-full overflow-hidden transition-all duration-300 ${
+                                className={`flex flex-col rounded-2xl border bg-card/65 dark:bg-card/35 backdrop-blur-md h-full overflow-hidden transition-all duration-300 w-[280px] shrink-0 md:w-auto md:shrink ${
                                     isDraggingOver ? 'ring-2 ring-indigo-500 ring-offset-2 scale-[1.01]' : 'border-border'
                                 }`}
                             >

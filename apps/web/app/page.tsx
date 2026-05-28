@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from 'react';
 import Link from 'next/link';
 import {
   Bot,
@@ -14,6 +17,8 @@ import {
   Database,
   Globe,
   Code2,
+  Menu,
+  X,
 } from 'lucide-react';
 
 const impactStats = [
@@ -31,6 +36,8 @@ function SectionEyebrow({ children }: { children: React.ReactNode }) {
 }
 
 export default function Home() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-[#2A8E9E] selection:text-white overflow-x-hidden">
       <script
@@ -66,21 +73,81 @@ export default function Home() {
             </div>
             <span>RAGChat</span>
           </div>
+          
           <nav className="hidden lg:flex items-center gap-8">
             <a href="#features" className="text-slate-600 font-medium text-sm hover:text-slate-900 transition-colors">Products</a>
             <a href="#customers" className="text-slate-600 font-medium text-sm hover:text-slate-900 transition-colors">Customers</a>
             <Link href="/pricing" className="text-slate-600 font-medium text-sm hover:text-slate-900 transition-colors">Pricing</Link>
             <a href="#learn" className="text-slate-600 font-medium text-sm hover:text-slate-900 transition-colors">Learn</a>
           </nav>
+          
           <div className="flex items-center gap-3 sm:gap-4">
             <Link href="/login" className="hidden sm:flex items-center justify-center px-5 py-2.5 rounded-full font-semibold text-sm text-slate-600 hover:text-slate-900 transition-all hover:bg-slate-50">
               Login
             </Link>
-            <Link href="/signup" className="flex items-center justify-center px-5 sm:px-6 py-2 sm:py-2.5 rounded-full font-semibold text-sm bg-[#2A8E9E] text-white hover:bg-[#227582] transition-all hover:-translate-y-0.5 shadow-glow active:scale-95">
+            <Link href="/signup" className="hidden sm:flex items-center justify-center px-5 sm:px-6 py-2 sm:py-2.5 rounded-full font-semibold text-sm bg-[#2A8E9E] text-white hover:bg-[#227582] transition-all hover:-translate-y-0.5 shadow-glow active:scale-95">
               Get Started
             </Link>
+            
+            {/* Hamburger menu button */}
+            <button 
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="flex lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all border border-slate-200/60"
+            >
+              {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden absolute top-[100%] left-0 w-full bg-white border-b border-slate-200 shadow-xl py-6 px-6 space-y-4 animate-in slide-in-from-top duration-300 z-55 flex flex-col">
+            <a 
+              href="#features" 
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-slate-700 font-semibold text-base py-2 border-b border-slate-100 hover:text-[#2A8E9E] transition-colors"
+            >
+              Products
+            </a>
+            <a 
+              href="#customers" 
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-slate-700 font-semibold text-base py-2 border-b border-slate-100 hover:text-[#2A8E9E] transition-colors"
+            >
+              Customers
+            </a>
+            <Link 
+              href="/pricing" 
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-slate-700 font-semibold text-base py-2 border-b border-slate-100 hover:text-[#2A8E9E] transition-colors"
+            >
+              Pricing
+            </Link>
+            <a 
+              href="#learn" 
+              onClick={() => setMobileMenuOpen(false)}
+              className="text-slate-700 font-semibold text-base py-2 border-b border-slate-100 hover:text-[#2A8E9E] transition-colors"
+            >
+              Learn
+            </a>
+            <div className="flex flex-col gap-3 pt-4">
+              <Link 
+                href="/login" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center py-3 rounded-full font-bold text-sm text-slate-700 bg-slate-50 hover:bg-slate-100 transition-colors border border-slate-200"
+              >
+                Login
+              </Link>
+              <Link 
+                href="/signup" 
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center py-3 rounded-full font-bold text-sm bg-[#2A8E9E] text-white hover:bg-[#227582] transition-colors shadow-glow"
+              >
+                Get Started
+              </Link>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* ── HERO ───────────────────────────────────── */}
@@ -95,8 +162,8 @@ export default function Home() {
             </div>
             
             <h1 className="text-4xl sm:text-5xl lg:text-[4.5rem] font-bold leading-[1.1] lg:leading-[1.05] tracking-tight text-slate-900 mb-4 sm:mb-6">
-              Deploy an AI<br />
-              support agent<br />
+              Deploy an AI <br className="hidden lg:inline" />
+              support agent <br className="hidden lg:inline" />
               in seconds.
             </h1>
             

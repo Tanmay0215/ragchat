@@ -430,9 +430,9 @@ export default function KnowledgeBaseTab() {
                                                         }`}
                                                     >
                                                         {doc.isPublicArticle ? (
-                                                            <><Globe size={12} className="mr-1.5" /> Public Article</>
+                                                            <><Globe size={12} className="sm:mr-1.5" /> <span className="hidden sm:inline">Public Article</span></>
                                                         ) : (
-                                                            <><Lock size={12} className="mr-1.5" /> Internal Only</>
+                                                            <><Lock size={12} className="sm:mr-1.5" /> <span className="hidden sm:inline">Internal Only</span></>
                                                         )}
                                                     </Button>
 

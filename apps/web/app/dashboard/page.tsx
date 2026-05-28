@@ -15,6 +15,7 @@ import TicketsTab from '@/components/dashboard/TicketsTab';
 import BookingsTab from '@/components/dashboard/BookingsTab';
 import { useInboxStore } from '@/components/dashboard/inboxStore';
 import Script from 'next/script';
+import { Menu, Bot } from 'lucide-react';
 
 export default function Dashboard() {
     const router = useRouter();
@@ -29,7 +30,8 @@ export default function Dashboard() {
         loading,
         activeTab,
         fetchChatbot,
-        setSession
+        setSession,
+        setSidebarOpen
     } = useInboxStore();
 
     // Redirect to login if unauthenticated
@@ -82,6 +84,20 @@ export default function Dashboard() {
 
             {/* Main Tabs Workspace Viewport */}
             <main className="flex-1 overflow-hidden h-screen min-w-0 flex flex-col relative z-0">
+                {/* Mobile Dashboard Header Bar */}
+                <header className="flex md:hidden items-center justify-between px-6 py-3 border-b bg-card h-[70px] shrink-0">
+                    <button 
+                        onClick={() => setSidebarOpen(true)}
+                        className="p-2 rounded-xl text-slate-600 hover:bg-muted/50 transition-colors border"
+                    >
+                        <Menu size={18} />
+                    </button>
+                    <div className="flex items-center gap-2 truncate">
+                        <Bot size={20} className="text-primary shrink-0 animate-bounce" />
+                        <span className="font-extrabold text-sm truncate uppercase tracking-wider">{activeTab}</span>
+                    </div>
+                    <div className="w-[36px]" /> {/* spacing balance */}
+                </header>
                 {activeTab === 'inbox' && (
                     <InboxTab />
                 )}
