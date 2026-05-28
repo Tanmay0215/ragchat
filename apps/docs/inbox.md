@@ -1,3 +1,8 @@
+---
+title: Live Agent Inbox & Human Handoff
+description: Configure human agent handoff in RAGChat and manage conversation escalation inside the live inbox to answer complex user queries in real time.
+---
+
 # Live Agent Inbox
 
 The inbox lets human agents view conversations, take over from the AI, send replies, and close threads. It works alongside the AI — the same conversation can start with the AI and be handed off to a person without any interruption to the user.

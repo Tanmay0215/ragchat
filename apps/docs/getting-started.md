@@ -1,3 +1,8 @@
+---
+title: Getting Started Guide
+description: A step-by-step tutorial on how to turn your PDF, TXT, or Markdown documents into a live AI chat widget powered by Gemini in 5 minutes.
+---
+
 # Getting Started
 
 This tutorial walks you from zero to a live AI chatbot embedded on a web page. It takes about 5 minutes.

@@ -1,3 +1,8 @@
+---
+title: Managing Your Knowledge Base
+description: Discover how to upload, synchronize, and optimize knowledge base files for your AI chatbot, including parsing mechanisms and vector storage specifications.
+---
+
 # Knowledge Base
 
 A chatbot's knowledge base is the set of documents it uses to answer questions. This guide covers uploading, managing, and deleting documents, as well as configuring chatbot settings that affect the widget experience.

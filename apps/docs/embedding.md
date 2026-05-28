@@ -1,3 +1,8 @@
+---
+title: Embedding the Chat Widget
+description: Learn how to embed and customize the RAGChat widget using HTML, configure window sizes, adjust frosted glass blur, and style chat bubbles within the Shadow DOM.
+---
+
 # Embedding the Widget
 
 The RAGChat widget is a self-contained Preact application compiled to a single JavaScript file. It renders inside a Shadow DOM so its styles never conflict with your host page.

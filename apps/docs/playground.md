@@ -1,3 +1,8 @@
+---
+title: Testing with the Widget Playground
+description: Learn how to safely test and customize chatbot greetings, system prompts, colors, and layout alignments using the interactive widget customizer playground.
+---
+
 # Playground
 
 The Playground allows you to instantly test your AI support agent after uploading knowledge base documents. It accurately simulates how the widget behaves for your end-users.

@@ -1,3 +1,8 @@
+---
+title: Public Chat API Reference
+description: Invoke public chat streams, send customer queries programmatically, and parse real-time Server-Sent Events (SSE) from Gemini.
+---
+
 # Chat API (Public)
 
 The chat endpoint is **public** — no authentication required. It is intended to be called directly by the embedded widget.

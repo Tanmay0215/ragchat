@@ -1,3 +1,8 @@
+---
+title: Managing Organizations & Teams
+description: Invite teammates, configure roles (owner, admin, agent), and set up shared workflows to scale your customer support operations smoothly.
+---
+
 # Organizations & Teams
 
 Organizations let multiple users share access to a chatbot. A typical setup is one organization per company, with the chatbot owner as the `owner` and support agents as `agent` members.

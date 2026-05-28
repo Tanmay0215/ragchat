@@ -4,8 +4,22 @@ export default defineConfig({
   title: 'RAGChat',
   description: 'Turn your docs into a 24/7 AI support agent — documentation',
 
+  sitemap: {
+    hostname: 'https://docs.ragchat.app'
+  },
+
   head: [
     ['link', { rel: 'icon', href: '/favicon.ico' }],
+    ['meta', { name: 'keywords', content: 'RAGChat, AI support widget, documentation, chatbot API, Gemini' }],
+    ['meta', { name: 'robots', content: 'index, follow' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:title', content: 'RAGChat Documentation' }],
+    ['meta', { property: 'og:description', content: 'Learn how to turn your PDF, TXT, or Markdown documents into a live AI chat widget powered by Gemini.' }],
+    ['meta', { property: 'og:image', content: 'https://ragchat.app/hero-chat.png' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:title', content: 'RAGChat Documentation' }],
+    ['meta', { name: 'twitter:description', content: 'Learn how to turn your PDF, TXT, or Markdown documents into a live AI chat widget powered by Gemini.' }],
+    ['meta', { name: 'twitter:image', content: 'https://ragchat.app/hero-chat.png' }],
   ],
 
   themeConfig: {

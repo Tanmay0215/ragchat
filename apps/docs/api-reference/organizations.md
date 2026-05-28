@@ -1,3 +1,8 @@
+---
+title: Organizations API Reference
+description: Manage team workspace parameters, fetch member directory lists, and update subscription billing tiers programmatically.
+---
+
 # Organizations API
 
 Endpoints for multi-tenant team management and access control.

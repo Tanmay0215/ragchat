@@ -1,3 +1,8 @@
+---
+title: Analytics API Reference
+description: Fetch token usage statistics, ticket deflection rates, and message volume graphs programmatically via the RAGChat API.
+---
+
 # Analytics API
 
 Endpoints for fetching usage and token analytics.

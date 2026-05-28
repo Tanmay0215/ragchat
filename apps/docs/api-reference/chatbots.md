@@ -1,3 +1,8 @@
+---
+title: Chatbots API Reference
+description: Retrieve, create, update, and delete chatbots programmatically. Manage widget theme configurations and custom welcome settings via the RAGChat API.
+---
+
 # Chatbots API
 
 Endpoints for managing chatbot configurations and their core settings.

@@ -1,3 +1,8 @@
+---
+title: RAGChat API Reference Overview
+description: Access full REST API reference documentation for RAGChat. Authenticate requests, manage chatbots, documents, conversations, and fetch real-time analytics.
+---
+
 # API Reference
 
 Welcome to the RAGChat API Reference. The API allows you to interact with all the features of your support bots programmatically.

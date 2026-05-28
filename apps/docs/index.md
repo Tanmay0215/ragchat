@@ -1,5 +1,7 @@
 ---
 layout: home
+title: RAGChat Documentation
+description: Welcome to the official RAGChat documentation site. Discover tutorials, integration guides, and API reference resources to deploy your AI support chatbot.
 
 hero:
   name: RAGChat

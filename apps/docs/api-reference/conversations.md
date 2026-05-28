@@ -1,3 +1,8 @@
+---
+title: Conversations API Reference
+description: Manage historical conversation logs, query messages, and track user sessions across different chatbots via the RAGChat API.
+---
+
 # Conversations API (Authenticated)
 
 Endpoints for managing inbox conversations and agent responses.

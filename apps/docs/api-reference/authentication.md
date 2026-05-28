@@ -1,3 +1,8 @@
+---
+title: API Authentication Guide
+description: Understand security schemas, API keys, and authorization protocols for invoking RAGChat endpoints securely from backend services.
+---
+
 # Authentication API
 
 All authenticated endpoints require a valid session cookie set by `better-auth`. Pass it in the `Cookie` header or rely on the browser's automatic cookie handling from the same origin.

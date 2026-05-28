@@ -1,3 +1,8 @@
+---
+title: Documents API Reference
+description: Upload, parse, chunk, and delete knowledge base documents programmatically. Track indexing status and vector sync operations via API.
+---
+
 # Documents API
 
 Endpoints for managing the knowledge base documents attached to a chatbot.
