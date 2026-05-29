@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, integer, unique, customType, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, integer, unique, customType, jsonb, index } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 
 const vector768 = customType<{ data: number[]; driverData: string }>({
@@ -201,7 +201,12 @@ export const documentChunk = pgTable("DocumentChunk", {
   content: text("content").notNull(),
   chunkIndex: integer("chunkIndex").notNull(),
   embedding: vector768("embedding"),
+  metadata: jsonb("metadata").$type<{ pageNumber?: number; sourceUrl?: string }>(),
   createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
+}, (table) => {
+  return [
+    index("embedding_hnsw_idx").using("hnsw", table.embedding.op("vector_cosine_ops"))
+  ];
 });
 
 export const documentRelations = relations(document, ({ one, many }) => ({
