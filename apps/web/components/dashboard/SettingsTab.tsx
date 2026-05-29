@@ -72,6 +72,56 @@ export default function SettingsTab() {
                                         disabled={saving}
                                     />
                                 </div>
+
+                                {/* Welcome Callout Teaser Section */}
+                                <div className="space-y-4 pt-4 border-t">
+                                    <div className="flex items-center justify-between">
+                                        <div className="space-y-0.5">
+                                            <Label htmlFor="teaser-enabled" className="text-xs font-semibold">Welcome Bubble Teaser</Label>
+                                            <p className="text-[10px] text-muted-foreground">
+                                                Display a floating welcome bubble above the chat button when closed to attract user engagement.
+                                            </p>
+                                        </div>
+                                        <div className="relative inline-flex items-center cursor-pointer">
+                                            <input
+                                                id="teaser-enabled"
+                                                type="checkbox"
+                                                checked={chatbot?.teaserEnabled ?? true}
+                                                onChange={e => setChatbot({ ...chatbot, teaserEnabled: e.target.checked })}
+                                                className="sr-only peer"
+                                                disabled={saving}
+                                            />
+                                            <div className="relative w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
+                                        </div>
+                                    </div>
+
+                                    {(chatbot?.teaserEnabled ?? true) && (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-in fade-in duration-200">
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="teaser-title" className="text-xs font-semibold">Teaser Title</Label>
+                                                <Input
+                                                    id="teaser-title"
+                                                    value={chatbot?.teaserTitle || ''}
+                                                    onChange={e => setChatbot({ ...chatbot, teaserTitle: e.target.value })}
+                                                    placeholder="e.g., Ask me anything about the GRE"
+                                                    className="text-xs"
+                                                    disabled={saving}
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <Label htmlFor="teaser-subtitle" className="text-xs font-semibold">Teaser Subtitle</Label>
+                                                <Input
+                                                    id="teaser-subtitle"
+                                                    value={chatbot?.teaserSubtitle || ''}
+                                                    onChange={e => setChatbot({ ...chatbot, teaserSubtitle: e.target.value })}
+                                                    placeholder="e.g., Score plateau? Vocab? Tutoring? I reply instantly."
+                                                    className="text-xs"
+                                                    disabled={saving}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
                                 
                                 {/* Suggested Questions Section */}
                                 <div className="space-y-3 pt-4 border-t">

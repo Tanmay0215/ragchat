@@ -64,7 +64,7 @@ export const updateChatbot = async (req: AuthRequest, res: any) => {
         if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
         
         const { id } = req.params;
-        const { name, welcomeMessage, suggestedQuestions } = req.body;
+        const { name, welcomeMessage, suggestedQuestions, teaserEnabled, teaserTitle, teaserSubtitle } = req.body;
 
         // Verify chatbot belongs to user
         const existingChatbot = await db.query.chatbot.findFirst({
@@ -92,6 +92,9 @@ export const updateChatbot = async (req: AuthRequest, res: any) => {
         if (name !== undefined) updateData.name = name;
         if (welcomeMessage !== undefined) updateData.welcomeMessage = welcomeMessage;
         if (suggestedQuestions !== undefined) updateData.suggestedQuestions = suggestedQuestions;
+        if (teaserEnabled !== undefined) updateData.teaserEnabled = teaserEnabled;
+        if (teaserTitle !== undefined) updateData.teaserTitle = teaserTitle;
+        if (teaserSubtitle !== undefined) updateData.teaserSubtitle = teaserSubtitle;
 
         await db.update(schema.chatbot)
             .set(updateData)

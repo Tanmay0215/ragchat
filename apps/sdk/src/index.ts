@@ -7,6 +7,9 @@ export interface RagChatConfig {
   metadata?: Record<string, any>;
   widgetUrl?: string;
   theme?: Record<string, any>;
+  teaserEnabled?: boolean;
+  teaserTitle?: string;
+  teaserSubtitle?: string;
 }
 
 class RagChatSDK {
@@ -28,6 +31,9 @@ class RagChatSDK {
       customerName: config.customerName,
       metadata: config.metadata,
       theme: config.theme,
+      teaserEnabled: config.teaserEnabled,
+      teaserTitle: config.teaserTitle,
+      teaserSubtitle: config.teaserSubtitle,
     };
 
     // 2. Dynamically inject the widget.js script if not present

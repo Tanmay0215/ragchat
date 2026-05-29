@@ -24,6 +24,11 @@ export function App() {
   const [metadataKey, setMetadataKey] = useState('plan');
   const [metadataVal, setMetadataVal] = useState('enterprise');
 
+  // Welcome Teaser Callout States
+  const [teaserEnabled, setTeaserEnabled] = useState(true);
+  const [teaserTitle, setTeaserTitle] = useState('Ask me anything');
+  const [teaserSubtitle, setTeaserSubtitle] = useState('I reply instantly.');
+
   // Theme Customization States
   const [primaryColor, setPrimaryColor] = useState('#6366f1');
   const [toggleBg, setToggleBg] = useState('#09090b');
@@ -228,6 +233,9 @@ export function App() {
   RagChat('init', {
     chatbotId: "${chatbotId}",
     apiHost: "http://localhost:3001"${customerEmail ? `,\n    customerEmail: "${customerEmail}"` : ''}${customerName ? `,\n    customerName: "${customerName}"` : ''},
+    teaserEnabled: ${teaserEnabled},
+    teaserTitle: "${teaserTitle}",
+    teaserSubtitle: "${teaserSubtitle}",
     theme: {
       primaryColor: "${primaryColor}",
       toggleBg: "${toggleBg}",
@@ -257,6 +265,9 @@ import { RagChat } from 'ragchat-sdk';
 RagChat.init({
   chatbotId: "${chatbotId}",
   welcomeMessage: "${welcomeMessage}"${customerEmail ? `,\n  customerEmail: "${customerEmail}"` : ''}${customerName ? `,\n  customerName: "${customerName}"` : ''},
+  teaserEnabled: ${teaserEnabled},
+  teaserTitle: "${teaserTitle}",
+  teaserSubtitle: "${teaserSubtitle}",
   theme: {
     primaryColor: "${primaryColor}",
     toggleBg: "${toggleBg}",
@@ -379,6 +390,43 @@ const unsubscribeMessage = RagChat.on('onMessage', ({ message }) => {
               />
             </div>
           </div>
+
+          {/* Welcome Teaser Configuration Section */}
+          <h3 className="form-label" style={{ marginTop: '24px', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#10b981', borderBottom: '1px solid rgba(16, 185, 129, 0.2)', paddingBottom: '6px' }}>Teaser Callout</h3>
+          
+          <div className="form-group" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '12px' }}>
+            <label className="form-label" style={{ margin: 0, cursor: 'pointer' }}>Enable Welcome Teaser</label>
+            <input 
+              type="checkbox" 
+              checked={teaserEnabled} 
+              onChange={(e) => setTeaserEnabled(e.currentTarget.checked)}
+              style={{ cursor: 'pointer', width: '18px', height: '18px' }}
+            />
+          </div>
+
+          {teaserEnabled && (
+            <>
+              <div className="form-group">
+                <label className="form-label">Teaser Title</label>
+                <input 
+                  type="text" 
+                  className="text-input" 
+                  value={teaserTitle} 
+                  onInput={(e) => setTeaserTitle(e.currentTarget.value)}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Teaser Subtitle</label>
+                <input 
+                  type="text" 
+                  className="text-input" 
+                  value={teaserSubtitle} 
+                  onInput={(e) => setTeaserSubtitle(e.currentTarget.value)}
+                />
+              </div>
+            </>
+          )}
 
           {/* Theme Customization Section */}
           <h3 className="form-label" style={{ marginTop: '24px', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#a855f7', borderBottom: '1px solid rgba(168, 85, 247, 0.2)', paddingBottom: '6px' }}>Theme Customization</h3>
