@@ -25,39 +25,117 @@ async function parseDocument(filePath: string, mimeType: string): Promise<string
   return fs.readFileSync(filePath, 'utf-8');
 }
 
-function chunkText(text: string, chunkSize = 800, overlap = 100): string[] {
-  const normalized = text.replace(/\s+/g, ' ').trim();
-  const chunks: string[] = [];
-  let start = 0;
-  while (start < normalized.length) {
-    const end = Math.min(start + chunkSize, normalized.length);
-    const chunk = normalized.slice(start, end).trim();
-    if (chunk.length > 50) chunks.push(chunk);
-    if (end === normalized.length) break;
-    start += chunkSize - overlap;
+function chunkText(text: string, maxChunkSize = 800, overlap = 150): string[] {
+  // Normalize double spaces but preserve newlines
+  const normalized = text.replace(/[ \t]+/g, ' ').trim();
+  const separators = ["\n\n", "\n", ". ", " ", ""];
+  
+  function split(content: string, currentSeparatorIndex: number): string[] {
+    if (content.length <= maxChunkSize) {
+      return [content];
+    }
+    
+    if (currentSeparatorIndex >= separators.length) {
+      const result: string[] = [];
+      let start = 0;
+      while (start < content.length) {
+        result.push(content.slice(start, start + maxChunkSize));
+        start += maxChunkSize - overlap;
+      }
+      return result;
+    }
+    
+    const separator = separators[currentSeparatorIndex];
+    const parts = content.split(separator);
+    const result: string[] = [];
+    let currentChunk = "";
+    
+    for (const part of parts) {
+      const partWithSeparator = currentChunk.length > 0 ? separator + part : part;
+      
+      if ((currentChunk + partWithSeparator).length <= maxChunkSize) {
+        currentChunk += partWithSeparator;
+      } else {
+        if (currentChunk.trim().length > 50) {
+          result.push(currentChunk.trim());
+        }
+        
+        if (overlap > 0 && currentChunk.length > overlap) {
+          const overlapStart = Math.max(0, currentChunk.length - overlap);
+          const lastSeparatorPos = currentChunk.indexOf(separator, overlapStart);
+          const overlapContent = lastSeparatorPos !== -1 
+            ? currentChunk.slice(lastSeparatorPos + separator.length) 
+            : currentChunk.slice(overlapStart);
+            
+          currentChunk = overlapContent + separator + part;
+        } else {
+          currentChunk = part;
+        }
+      }
+    }
+    
+    if (currentChunk.trim().length > 50) {
+      result.push(currentChunk.trim());
+    }
+    
+    if (result.length === 1 && result[0] === content) {
+      return split(content, currentSeparatorIndex + 1);
+    }
+    
+    const finalChunks: string[] = [];
+    for (const chunk of result) {
+      if (chunk.length > maxChunkSize) {
+        finalChunks.push(...split(chunk, currentSeparatorIndex + 1));
+      } else {
+        finalChunks.push(chunk);
+      }
+    }
+    
+    return finalChunks;
   }
-  return chunks;
+  
+  return split(normalized, 0);
+}
+
+async function embedWithRetry(text: string, retries = 5, delay = 500): Promise<number[]> {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await ai.models.embedContent({
+        model: 'gemini-embedding-2',
+        contents: text,
+        config: {
+          outputDimensionality: 768,
+        }
+      });
+      const values = (res.embeddings?.[0]?.values as number[]) ?? [];
+      if (values.length > 0) return values;
+      throw new Error("Empty embedding returned");
+    } catch (error: any) {
+      const isRateLimit = error.status === 429 || error.message?.includes('429') || error.message?.includes('Quota');
+      if (attempt === retries || !isRateLimit) {
+        throw error;
+      }
+      const backoff = delay * Math.pow(2, attempt) + Math.random() * 200;
+      console.warn(`Embedding rate limited (attempt ${attempt}/${retries}). Retrying in ${Math.round(backoff)}ms...`);
+      await new Promise(resolve => setTimeout(resolve, backoff));
+    }
+  }
+  return [];
 }
 
 async function embedBatch(texts: string[]): Promise<number[][]> {
-  // 5 concurrent requests to stay within rate limits
-  const results: number[][] = [];
-  for (let i = 0; i < texts.length; i += 5) {
-    const batch = texts.slice(i, i + 5);
-    const batchResults = await Promise.all(
-      batch.map(async (text) => {
-        const res = await ai.models.embedContent({
-          model: 'gemini-embedding-2',
-          contents: text,
-          config: {
-            outputDimensionality: 768,
-          }
-        });
-        return (res.embeddings?.[0]?.values as number[]) ?? [];
-      })
-    );
-    results.push(...batchResults);
+  const results: number[][] = new Array(texts.length);
+  const concurrencyLimit = 25; // Optimized concurrency pool
+  
+  for (let i = 0; i < texts.length; i += concurrencyLimit) {
+    const slice = texts.slice(i, i + concurrencyLimit);
+    const promises = slice.map(async (text, indexWithinSlice) => {
+      const globalIndex = i + indexWithinSlice;
+      results[globalIndex] = await embedWithRetry(text);
+    });
+    await Promise.all(promises);
   }
+  
   return results;
 }
 
@@ -90,6 +168,7 @@ export async function processDocument(
       content,
       chunkIndex: i,
       embedding: embeddings[i] ?? [],
+      metadata: { sourceUrl: fileName }
     }));
 
     for (let i = 0; i < chunkValues.length; i += 100) {
@@ -152,6 +231,7 @@ export async function processLink(
       content,
       chunkIndex: i,
       embedding: embeddings[i] ?? [],
+      metadata: { sourceUrl: url }
     }));
 
     for (let i = 0; i < chunkValues.length; i += 100) {

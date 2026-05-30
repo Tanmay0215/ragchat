@@ -614,4 +614,128 @@ export const widgetStyles = `
     border-radius: 24px;
   }
 }
+
+/* Welcome Teaser Callout Styles */
+.chat-teaser {
+  position: fixed;
+  bottom: 96px; /* positioned directly above the 64px button + some margin */
+  right: 24px;
+  left: auto;
+  width: 290px;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  padding: 18px;
+  z-index: 99998;
+  animation: slideUpTeaser 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  cursor: pointer;
+  box-sizing: border-box;
+  text-align: left;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.chat-teaser:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+}
+
+@keyframes slideUpTeaser {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.chat-teaser-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: #a1a1aa;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.chat-teaser-close:hover {
+  background: #f4f4f5;
+  color: #09090b;
+}
+
+.chat-teaser-content {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding-right: 14px; /* Avoid overlapping close button */
+}
+
+.chat-teaser-avatar {
+  width: 36px;
+  height: 36px;
+  background: var(--ragchat-primary, #2563eb);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px var(--ragchat-primary-glow, rgba(37, 99, 235, 0.2));
+}
+
+.chat-teaser-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chat-teaser-title {
+  font-weight: 700;
+  font-size: 14px;
+  color: #09090b;
+  line-height: 1.3;
+}
+
+.chat-teaser-subtitle {
+  font-size: 12px;
+  color: #71717a;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* Arrow pointer (triangle at the bottom) */
+.chat-teaser::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  right: 26px; /* align with the middle of the chat button */
+  width: 12px;
+  height: 12px;
+  background: white;
+  transform: rotate(45deg);
+  border-right: 1px solid rgba(0, 0, 0, 0.05);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  box-shadow: 3px 3px 5px rgba(0, 0, 0, 0.02);
+}
+
+/* Position adjustment if alignment is left */
+.chat-teaser-left {
+  right: auto;
+  left: 24px;
+}
+
+.chat-teaser-left::after {
+  right: auto;
+  left: 26px;
+}
 `;

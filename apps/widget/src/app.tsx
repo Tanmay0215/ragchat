@@ -36,6 +36,37 @@ export function App() {
   const [status, setStatus] = useState<'open' | 'closed'>('open');
   const [unreadCount, setUnreadCount] = useState<number>(0);
 
+  // Teaser Welcome Callout states
+  const [isTeaserClosed, setIsTeaserClosed] = useState(false);
+
+  useEffect(() => {
+    if (!config?.chatbotId) return;
+    try {
+      const closed = localStorage.getItem(`ragchat_teaser_closed_${config.chatbotId}`);
+      if (closed === 'true') {
+        setIsTeaserClosed(true);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, [config]);
+
+  const handleCloseTeaser = (e: any) => {
+    e.stopPropagation();
+    setIsTeaserClosed(true);
+    if (config?.chatbotId) {
+      try {
+        localStorage.setItem(`ragchat_teaser_closed_${config.chatbotId}`, 'true');
+      } catch (err) {
+        console.error(err);
+      }
+    }
+  };
+
+  const handleTeaserClick = () => {
+    setIsOpen(true);
+  };
+
   // Booking states
   const [availableSlots, setAvailableSlots] = useState<any[]>([]);
   const [selectedDates, setSelectedDates] = useState<Record<string, string>>({});
@@ -840,6 +871,22 @@ export function App() {
 
   const welcomeSubtitleElement = theme.welcomeSubtitle || "Our AI assistant is ready to answer.";
 
+  const finalTeaserEnabled = config?.teaserEnabled !== undefined 
+    ? config.teaserEnabled 
+    : (chatbotData ? (chatbotData.teaserEnabled ?? true) : false);
+
+  const finalTeaserTitle = config?.teaserTitle 
+    || chatbotData?.teaserTitle 
+    || 'Ask me anything!';
+
+  const finalTeaserSubtitle = config?.teaserSubtitle 
+    || chatbotData?.teaserSubtitle 
+    || 'Have questions? I reply instantly.';
+
+  const finalTeaserAvatar = config?.teaserTitle
+    ? config.teaserTitle[0].toUpperCase()
+    : (chatbotData?.name || 'A')[0].toUpperCase();
+
   return (
     <div className="ragchat-widget" style={filteredStyles}>
       {isOpen && (
@@ -1019,7 +1066,33 @@ export function App() {
           </form>
         </div>
       )}
-      
+      {finalTeaserEnabled && !isOpen && !isTeaserClosed && (
+        <div 
+          className={`chat-teaser ${alignment === 'left' ? 'chat-teaser-left' : ''}`}
+          onClick={handleTeaserClick}
+        >
+          <button 
+            className="chat-teaser-close"
+            onClick={handleCloseTeaser}
+            aria-label="Close welcome bubble"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <div className="chat-teaser-content">
+            <div className="chat-teaser-avatar">
+              {finalTeaserAvatar}
+            </div>
+            <div className="chat-teaser-text">
+              <div className="chat-teaser-title">{finalTeaserTitle}</div>
+              <div className="chat-teaser-subtitle">{finalTeaserSubtitle}</div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <button 
         className={`chat-toggle-btn ${isOpen ? 'chat-toggle-btn-open' : ''}`}
         onClick={() => setIsOpen(!isOpen)}

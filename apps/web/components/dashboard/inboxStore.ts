@@ -382,7 +382,14 @@ export const useInboxStore = create<InboxState>((set, get) => ({
             const res = await fetch(`${apiUrl}/api/chatbots/${chatbot.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, welcomeMessage: chatbot.welcomeMessage, suggestedQuestions }),
+                body: JSON.stringify({ 
+                    name, 
+                    welcomeMessage: chatbot.welcomeMessage, 
+                    suggestedQuestions,
+                    teaserEnabled: chatbot.teaserEnabled,
+                    teaserTitle: chatbot.teaserTitle,
+                    teaserSubtitle: chatbot.teaserSubtitle
+                }),
                 credentials: 'include',
             });
             if (res.ok) {

@@ -28,6 +28,9 @@ Both scripts must be present. The config object must be on `window.ragchatConfig
 | `chatbotId` | `string` | Yes | The UUID of the chatbot, found in **Settings → Integrate Snippet Embed** |
 | `apiHost` | `string` | Yes | Base URL of the RAGChat API, without a trailing slash |
 | `welcomeMessage` | `string` | No | Overrides the welcome message set in the dashboard (dashboard value is preferred when available) |
+| `teaserEnabled` | `boolean` | No | Overrides the welcome teaser bubble setting (default: dashboard setting or `true`) |
+| `teaserTitle` | `string` | No | Overrides the greeting title inside the closed welcome bubble teaser |
+| `teaserSubtitle` | `string` | No | Overrides the description tagline inside the closed welcome bubble teaser |
 
 ## Visual Customization (Theme Overrides)
 
@@ -107,8 +110,9 @@ The widget persists conversation state in `localStorage` so sessions survive pag
 | `ragchat_session_id_<chatbotId>` | Alias for the conversation ID (kept in sync) |
 | `ragchat_unread_<chatbotId>` | Unread assistant message count shown on the badge |
 | `ragchat_last_read_<chatbotId>` | ID of the last message the user has seen |
+| `ragchat_teaser_closed_<chatbotId>` | Boolean flag (`true`) indicating the closed welcome teaser bubble has been dismissed by the user |
 
-To programmatically clear a user's session (e.g., on logout), remove all four keys for the relevant `chatbotId`.
+To programmatically clear a user's session (e.g., on logout), remove all five keys for the relevant `chatbotId`.
 
 ## Shadow DOM isolation
 

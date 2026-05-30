@@ -20,6 +20,9 @@ export const getPublicChatbot = async (req: Request, res: Response) => {
         name: chatbot.name,
         welcomeMessage: chatbot.welcomeMessage,
         suggestedQuestions: chatbot.suggestedQuestions || [],
+        teaserEnabled: chatbot.teaserEnabled,
+        teaserTitle: chatbot.teaserTitle,
+        teaserSubtitle: chatbot.teaserSubtitle,
       }
     });
   } catch (e) {
