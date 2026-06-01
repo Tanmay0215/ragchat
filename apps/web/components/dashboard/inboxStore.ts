@@ -57,6 +57,9 @@ interface InboxState {
     setupLink: string;
     setupTemplates: string[];
     setupLoading: boolean;
+    setupOrgType: 'create' | 'join';
+    setupOrgName: string;
+    setupOrgCode: string;
 
     // Inbox States
     inboxConversations: any[];
@@ -94,6 +97,9 @@ interface InboxState {
     setSetupFiles: (files: File[]) => void;
     setSetupLink: (link: string) => void;
     setSetupTemplates: (templates: string[]) => void;
+    setSetupOrgType: (type: 'create' | 'join') => void;
+    setSetupOrgName: (name: string) => void;
+    setSetupOrgCode: (code: string) => void;
 
     // Inbox Setters
     setInboxCurrentConvId: (id: string | null) => void;
@@ -197,6 +203,9 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setupLink: '',
     setupTemplates: [],
     setupLoading: false,
+    setupOrgType: 'create' as const,
+    setupOrgName: '',
+    setupOrgCode: '',
 
     // Inbox States
     inboxConversations: [],
@@ -235,6 +244,9 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     setSetupFiles: (setupFiles) => set({ setupFiles }),
     setSetupLink: (setupLink) => set({ setupLink }),
     setSetupTemplates: (setupTemplates) => set({ setupTemplates }),
+    setSetupOrgType: (setupOrgType) => set({ setupOrgType }),
+    setSetupOrgName: (setupOrgName) => set({ setupOrgName }),
+    setSetupOrgCode: (setupOrgCode) => set({ setupOrgCode }),
 
     // Inbox Setters
     setInboxCurrentConvId: (id) => set({ inboxCurrentConvId: id }),
@@ -318,7 +330,7 @@ export const useInboxStore = create<InboxState>((set, get) => ({
 
     handleSetupSubmit: async (e) => {
         if (e) e.preventDefault();
-        const { setupFiles, setupName, setupLink, setupTemplates } = get();
+        const { setupFiles, setupName, setupLink, setupTemplates, setupOrgType, setupOrgName, setupOrgCode } = get();
         set({ setupLoading: true });
 
         const formData = new FormData();
@@ -330,6 +342,12 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         }
         formData.append('name', setupName.trim() || 'My Support Assistant');
         formData.append('starterTemplates', JSON.stringify(setupTemplates));
+
+        if (setupOrgType === 'create' && setupOrgName.trim()) {
+            formData.append('orgName', setupOrgName.trim());
+        } else if (setupOrgType === 'join' && setupOrgCode.trim()) {
+            formData.append('orgInviteCode', setupOrgCode.trim());
+        }
 
         try {
             const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';

@@ -1,6 +1,6 @@
 import { db } from '../db';
 import * as schema from '../db/schema';
-import { eq, asc, and } from 'drizzle-orm';
+import { eq, asc, and, inArray } from 'drizzle-orm';
 import { AuthRequest } from '../middleware/auth';
 import fs from 'fs';
 import { processDocument, processLink } from '../services/rag';
@@ -10,12 +10,18 @@ export const getChatbots = async (req: AuthRequest, res: any) => {
     try {
         if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
-        const chatbots = await db.query.chatbot.findMany({
-            where: eq(schema.chatbot.userId, req.user.id),
-            with: {
-                organization: true
-            }
-        });
+        let chatbots;
+        if (req.user.organizationId) {
+            chatbots = await db.query.chatbot.findMany({
+                where: eq(schema.chatbot.organizationId, req.user.organizationId),
+                with: { organization: true }
+            });
+        } else {
+            chatbots = await db.query.chatbot.findMany({
+                where: eq(schema.chatbot.userId, req.user.id),
+                with: { organization: true }
+            });
+        }
         res.json({ chatbots });
     } catch (e) {
         console.error(e);
@@ -156,28 +162,68 @@ export const deleteChatbot = async (req: AuthRequest, res: any) => {
 export const uploadLogo = async (req: AuthRequest, res: any) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
-    
-    const { name, organizationId, link, starterTemplates } = req.body; 
+
+    const { name, orgName, orgInviteCode, link, starterTemplates } = req.body;
     const files = req.files as Express.Multer.File[];
 
-    // If providing organizationId, verify user is in that organization
-    if (organizationId) {
-      const membership = await db.query.organizationMember.findFirst({
+    let orgId: string | null = null;
+
+    if (orgName && orgName.trim()) {
+      // Create new organization and add user as owner
+      const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const [org] = await db.insert(schema.organization).values({
+        name: orgName.trim(),
+        inviteCode,
+      }).returning();
+
+      await db.insert(schema.organizationMember).values({
+        organizationId: org.id,
+        userId: req.user.id,
+        role: 'owner',
+      });
+
+      await db.update(schema.user)
+        .set({ organizationId: org.id, updatedAt: new Date() })
+        .where(eq(schema.user.id, req.user.id));
+
+      orgId = org.id;
+    } else if (orgInviteCode && orgInviteCode.trim()) {
+      // Join existing organization as agent
+      const org = await db.query.organization.findFirst({
+        where: eq(schema.organization.inviteCode, orgInviteCode.trim().toUpperCase())
+      });
+
+      if (!org) {
+        return res.status(404).json({ error: 'Organization not found. Check the invite code.' });
+      }
+
+      const existingMember = await db.query.organizationMember.findFirst({
         where: and(
-          eq(schema.organizationMember.organizationId, organizationId),
+          eq(schema.organizationMember.organizationId, org.id),
           eq(schema.organizationMember.userId, req.user.id)
         )
       });
-      if (!membership) {
-        return res.status(403).json({ error: 'Forbidden: You are not a member of this organization' });
+
+      if (!existingMember) {
+        await db.insert(schema.organizationMember).values({
+          organizationId: org.id,
+          userId: req.user.id,
+          role: 'agent',
+        });
       }
+
+      await db.update(schema.user)
+        .set({ organizationId: org.id, updatedAt: new Date() })
+        .where(eq(schema.user.id, req.user.id));
+
+      orgId = org.id;
     }
 
     // 1. Create chatbot record
     const [newChatbot] = await db.insert(schema.chatbot).values({
         name: name || 'My Support Bot',
         userId: req.user.id,
-        organizationId: organizationId || null
+        organizationId: orgId
     }).returning();
 
     // 2. Process files through RAG pipeline (parse → chunk → embed → store)
