@@ -129,3 +129,4 @@ The SDK and docs point to a simple browser embed flow:
 - The API uses Better Auth routes at `/api/auth`.
 - Chat responses and embeddings are powered by Gemini.
 - Document ingestion supports PDF and text-based files.
+- Organisation first approach
