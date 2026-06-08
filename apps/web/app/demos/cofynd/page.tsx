@@ -774,13 +774,13 @@ export default function CoFyndDemo() {
         {`
           window.ragchatConfig = {
             chatbotId: "eaa74e84-ba7f-4e3b-9719-c13e060c0504",
-            apiHost: "${process.env.NEXT_PUBLIC_API_URL || 'https://ragapi.pixelapp.tech'}"
+            apiHost: "https://ragapi.pixelapp.tech"
           };
         `}
       </Script>
       <Script
-        src={`${process.env.NEXT_PUBLIC_WIDGET_URL || 'https://ragchat-widget.vercel.app'}/widget.js`}
-        strategy="lazyOnload"
+        src="https://ragchat-widget.vercel.app/widget.js"
+        strategy="afterInteractive"
       />
     </div>
   );
