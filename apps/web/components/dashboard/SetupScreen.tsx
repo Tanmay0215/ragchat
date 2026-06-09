@@ -6,8 +6,8 @@ import { useInboxStore } from './inboxStore';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// Import modular subcomponents
 import Stepper from '../onboarding/Stepper';
+import StepOrganization from '../onboarding/StepOrganization';
 import StepPersona from '../onboarding/StepPersona';
 import StepKnowledge from '../onboarding/StepKnowledge';
 import StepTemplates from '../onboarding/StepTemplates';
@@ -26,13 +26,16 @@ export default function SetupScreen() {
         setSetupTemplates,
         setupLoading,
         handleSetupSubmit,
-        handleSignOut
+        handleSignOut,
+        setupOrgType,
+        setSetupOrgType,
+        setupOrgName,
+        setSetupOrgName,
+        setupOrgCode,
+        setSetupOrgCode,
     } = useInboxStore();
 
-    // Wizard Current Step
     const [currentStep, setCurrentStep] = useState(0);
-    
-    // Max Step Reached (to allow back-and-forth click navigation in stepper)
     const [maxStepReached, setMaxStepReached] = useState(0);
 
     useEffect(() => {
@@ -40,15 +43,13 @@ export default function SetupScreen() {
             setMaxStepReached(currentStep);
         }
     }, [currentStep, maxStepReached]);
-    
-    // Custom greeting welcome message state (local to onboarding, saved in chatbot config)
+
     const [welcomeMessage, setWelcomeMessage] = useState('Hello! I am your AI Support Assistant. How can I help you today?');
 
     const onSignOut = () => {
         handleSignOut(() => router.push('/login'));
     };
 
-    // Toggle template selection
     const toggleTemplate = (templateId: string) => {
         if (setupTemplates.includes(templateId)) {
             setSetupTemplates(setupTemplates.filter(id => id !== templateId));
@@ -57,24 +58,20 @@ export default function SetupScreen() {
         }
     };
 
-    // Wizard step definitions
     const steps = [
+        { title: 'Organization', desc: 'Set up your workspace' },
         { title: 'Assistant Persona', desc: 'Define your AI identity' },
         { title: 'Knowledge Base', desc: 'Upload materials (Optional)' },
         { title: 'Starter Templates', desc: 'Preload standard guides' },
-        { title: 'Interactive Review', desc: 'Interactive live preview' }
+        { title: 'Interactive Review', desc: 'Interactive live preview' },
     ];
 
     const nextStep = () => {
-        if (currentStep < steps.length - 1) {
-            setCurrentStep(currentStep + 1);
-        }
+        if (currentStep < steps.length - 1) setCurrentStep(currentStep + 1);
     };
 
     const prevStep = () => {
-        if (currentStep > 0) {
-            setCurrentStep(currentStep - 1);
-        }
+        if (currentStep > 0) setCurrentStep(currentStep - 1);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -84,11 +81,9 @@ export default function SetupScreen() {
 
     return (
         <div className="min-h-screen bg-[#F4F7F8] text-slate-800 flex flex-col items-center justify-between p-6 md:p-12 relative overflow-hidden select-none selection:bg-[#2A8E9E] selection:text-white">
-            {/* Ambient Background Glows */}
             <div className="absolute top-[-10%] left-[-5%] w-[600px] h-[600px] rounded-full bg-[#2A8E9E]/10 blur-[130px] pointer-events-none" />
             <div className="absolute bottom-[-10%] right-[-5%] w-[500px] h-[500px] rounded-full bg-slate-200/50 blur-[120px] pointer-events-none" />
 
-            {/* Header Area */}
             <header className="w-full max-w-3xl flex items-center justify-between z-10 mb-8">
                 <div className="flex items-center gap-3">
                     <div className="bg-[#2A8E9E] text-white p-2.5 rounded-xl shadow-md">
@@ -99,27 +94,24 @@ export default function SetupScreen() {
                         <p className="text-[9px] text-[#2A8E9E] uppercase tracking-[0.2em] font-bold">Onboarding Setup</p>
                     </div>
                 </div>
-                <Button 
-                    variant="ghost" 
-                    onClick={onSignOut} 
-                    size="sm" 
+                <Button
+                    variant="ghost"
+                    onClick={onSignOut}
+                    size="sm"
                     className="text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 hover:border-rose-100 transition-all duration-200 rounded-full px-4"
                 >
                     <LogOut size={13} className="mr-1.5" /> Sign Out
                 </Button>
             </header>
 
-            {/* Main Stepper and Content Area */}
             <main className="w-full max-w-3xl flex-1 flex flex-col items-center justify-center z-10 py-2">
-                {/* Stepper Progress Bar */}
-                <Stepper 
-                    currentStep={currentStep} 
-                    steps={steps} 
-                    maxStepReached={maxStepReached} 
-                    setCurrentStep={setCurrentStep} 
+                <Stepper
+                    currentStep={currentStep}
+                    steps={steps}
+                    maxStepReached={maxStepReached}
+                    setCurrentStep={setCurrentStep}
                 />
 
-                {/* Animated Form Container */}
                 <div className="w-full flex items-center justify-center min-h-[380px] sm:min-h-[460px]">
                     <AnimatePresence mode="wait">
                         <motion.div
@@ -131,7 +123,20 @@ export default function SetupScreen() {
                             className="w-full flex justify-center"
                         >
                             {currentStep === 0 && (
-                                <StepPersona 
+                                <StepOrganization
+                                    setupOrgType={setupOrgType}
+                                    setSetupOrgType={setSetupOrgType}
+                                    setupOrgName={setupOrgName}
+                                    setSetupOrgName={setSetupOrgName}
+                                    setupOrgCode={setupOrgCode}
+                                    setSetupOrgCode={setSetupOrgCode}
+                                    setupLoading={setupLoading}
+                                    nextStep={nextStep}
+                                />
+                            )}
+
+                            {currentStep === 1 && (
+                                <StepPersona
                                     setupName={setupName}
                                     setSetupName={setSetupName}
                                     welcomeMessage={welcomeMessage}
@@ -141,8 +146,8 @@ export default function SetupScreen() {
                                 />
                             )}
 
-                            {currentStep === 1 && (
-                                <StepKnowledge 
+                            {currentStep === 2 && (
+                                <StepKnowledge
                                     setupFiles={setupFiles}
                                     setSetupFiles={setSetupFiles}
                                     setupLink={setupLink}
@@ -153,8 +158,8 @@ export default function SetupScreen() {
                                 />
                             )}
 
-                            {currentStep === 2 && (
-                                <StepTemplates 
+                            {currentStep === 3 && (
+                                <StepTemplates
                                     setupTemplates={setupTemplates}
                                     toggleTemplate={toggleTemplate}
                                     setupLoading={setupLoading}
@@ -163,8 +168,8 @@ export default function SetupScreen() {
                                 />
                             )}
 
-                            {currentStep === 3 && (
-                                <StepReview 
+                            {currentStep === 4 && (
+                                <StepReview
                                     setupName={setupName}
                                     welcomeMessage={welcomeMessage}
                                     setupLink={setupLink}
@@ -180,7 +185,6 @@ export default function SetupScreen() {
                 </div>
             </main>
 
-            {/* Footer / Copyright */}
             <footer className='text-sm mt-8'>
                 <span>© {new Date().getFullYear()} RAGChat Inc. All rights reserved.</span>
             </footer>

@@ -540,8 +540,8 @@
     <script>
       // Initial default configurations
       window.ragchatConfig = {
-        chatbotId: "d7c4d5a1-ee49-45ab-b4f1-035bf0f461e3",
-        apiHost: "http://localhost:3001",
+        chatbotId: "eaa74e84-ba7f-4e3b-9719-c13e060c0504",
+        apiHost: "https://ragapi.pixelapp.tech",
         theme: {
           primaryColor: "#6366f1",
           primaryHoverColor: "#4f46e5",
@@ -564,8 +564,8 @@
           headerBorderColor: "#f4f4f5",
           welcomeTitle: "How can we help?",
           welcomeSubtitle: "Our custom assistant is online.",
-          width: "380px",
-          height: "600px",
+          width: "360px",
+          height: "540px",
           position: "right",
           bottomOffset: "24px",
           sideOffset: "24px"
@@ -630,8 +630,8 @@
           
           welcomeTitle: welcomeTitleVal,
           welcomeSubtitle: welcomeSubtitleVal,
-          width: "380px",
-          height: "600px",
+          width: "360px",
+          height: "540px",
           position: positionVal,
           bottomOffset: "24px",
           sideOffset: "24px"
@@ -647,8 +647,8 @@
         // Render generated code snippet in the box dynamically
         const generatedSnippet = `<script>
   window.ragchatConfig = {
-    chatbotId: "d7c4d5a1-ee49-45ab-b4f1-035bf0f461e3",
-    apiHost: "http://localhost:3001",
+    chatbotId: "eaa74e84-ba7f-4e3b-9719-c13e060c0504",
+    apiHost: "https://ragapi.pixelapp.tech",
     theme: {
       primaryColor: "${primaryColorHex}",
       toggleBg: "${toggleBgHex}",
@@ -663,7 +663,7 @@
     }
   };
 <\/script>
-<script src="http://localhost:3001/sdk.js" async><\/script>`;
+<script src="https://ragchat-widget.vercel.app/widget.js" async><\/script>`;
 
         document.getElementById('code-snippet-box').textContent = generatedSnippet;
       }
@@ -698,6 +698,17 @@
       // Initial call to render code block
       updateWidgetTheme();
     </script>
-    <script src="http://localhost:5173/widget.js" async></script>
+    <script>
+      (function() {
+        const script = document.createElement('script');
+        script.async = true;
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          script.src = 'http://localhost:5173/widget.js';
+        } else {
+          script.src = 'https://ragchat-widget.vercel.app/widget.js';
+        }
+        document.body.appendChild(script);
+      })();
+    </script>
 </body>
 </html>

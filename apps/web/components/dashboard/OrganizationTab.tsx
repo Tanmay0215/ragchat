@@ -3,7 +3,8 @@ import React, { useEffect, useState } from 'react';
 import { 
     Users, UserPlus, Crown, 
     CreditCard, Copy, Check, Loader2,
-    CheckCircle2, AlertCircle, Share2, Plus, Trash2
+    CheckCircle2, AlertCircle, Share2, Plus, Trash2,
+    Pencil, X
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,11 +40,20 @@ export default function OrganizationTab() {
         handleCreateOrganization,
         handleJoinOrganization,
         handleDeleteOrganization,
-        fetchOrgsData
+        fetchOrgsData,
+        handleUpdateOrganizationName,
+        handleMockInviteMember,
+        session
     } = useInboxStore();
 
     const [copied, setCopied] = useState(false);
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+    const [isEditingName, setIsEditingName] = useState(false);
+    const [editNameValue, setEditNameValue] = useState('');
+    const [savingName, setSavingName] = useState(false);
+    const [showInviteModal, setShowInviteModal] = useState(false);
+    const [inviteEmail, setInviteEmail] = useState('');
+    const [inviting, setInviting] = useState(false);
 
     useEffect(() => {
         if (chatbot?.id) {
@@ -57,6 +67,37 @@ export default function OrganizationTab() {
             setCopied(true);
             toast.success("Invite code copied to clipboard!");
             setTimeout(() => setCopied(false), 2000);
+        }
+    };
+
+    const currentMember = orgMembers.find(m => m.user?.id === session?.user?.id);
+    const isOwnerOrAdmin = currentMember ? (currentMember.role === 'owner' || currentMember.role === 'admin') : (chatbot?.userId === session?.user?.id);
+
+    const handleSaveName = async () => {
+        if (!editNameValue.trim() || !chatbot?.organizationId) return;
+        setSavingName(true);
+        try {
+            await handleUpdateOrganizationName(chatbot.organizationId, editNameValue.trim());
+            setIsEditingName(false);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setSavingName(false);
+        }
+    };
+
+    const handleSendInvite = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!inviteEmail.trim() || !chatbot?.organizationId) return;
+        setInviting(true);
+        try {
+            await handleMockInviteMember(chatbot.organizationId, inviteEmail.trim());
+            setShowInviteModal(false);
+            setInviteEmail('');
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setInviting(false);
         }
     };
 
@@ -177,27 +218,84 @@ export default function OrganizationTab() {
                                                 <Users size={18} strokeWidth={2.5} />
                                             </div>
                                             <div>
-                                                <h3 className="font-extrabold text-sm text-foreground">{chatbot.organization?.name || 'Workspace Team'}</h3>
+                                                {isEditingName ? (
+                                                    <div className="flex items-center gap-1.5 mt-0.5">
+                                                        <Input
+                                                            value={editNameValue}
+                                                            onChange={(e) => setEditNameValue(e.target.value)}
+                                                            className="h-8 text-xs font-bold w-48 border-indigo-100 bg-background focus-visible:ring-indigo-500 rounded-lg"
+                                                            disabled={savingName}
+                                                            autoFocus
+                                                        />
+                                                        <Button
+                                                            size="sm"
+                                                            onClick={handleSaveName}
+                                                            disabled={savingName || !editNameValue.trim()}
+                                                            className="h-8 w-8 p-0 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg"
+                                                        >
+                                                            {savingName ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+                                                        </Button>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            onClick={() => setIsEditingName(false)}
+                                                            disabled={savingName}
+                                                            className="h-8 w-8 p-0 rounded-lg hover:bg-muted text-muted-foreground"
+                                                        >
+                                                            <X size={12} />
+                                                        </Button>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex items-center gap-1.5 group">
+                                                        <h3 className="font-extrabold text-sm text-foreground">{chatbot.organization?.name || 'Workspace Team'}</h3>
+                                                        {isOwnerOrAdmin && (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                onClick={() => {
+                                                                    setEditNameValue(chatbot.organization?.name || '');
+                                                                    setIsEditingName(true);
+                                                                }}
+                                                                className="h-6 w-6 p-0 rounded-md opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                                                            >
+                                                                <Pencil size={11} className="text-muted-foreground hover:text-indigo-600 animate-fade-in" />
+                                                            </Button>
+                                                        )}
+                                                    </div>
+                                                )}
                                                 <p className="text-[10px] text-muted-foreground">Agent Roster Directory</p>
                                             </div>
                                         </div>
 
-                                        {/* Secret invite code box */}
-                                        <div className="flex items-center bg-muted/30 border rounded-xl px-3 py-1.5 justify-between gap-3 shrink-0">
-                                            <div className="min-w-0">
-                                                <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-0.5">Invite Code</p>
-                                                <p className="font-mono text-xs font-bold text-indigo-600 tracking-wider leading-none">
-                                                    {chatbot.organization?.inviteCode || 'N/A'}
-                                                </p>
-                                            </div>
-                                            <Button 
-                                                variant="ghost" 
-                                                size="sm" 
-                                                onClick={handleCopyCode}
-                                                className="h-7 w-7 rounded-lg p-0 hover:bg-muted text-muted-foreground hover:text-indigo-600"
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            {/* Invite Teammate Button */}
+                                            <Button
+                                                onClick={() => {
+                                                    setInviteEmail('');
+                                                    setShowInviteModal(true);
+                                                }}
+                                                className="h-9 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm px-4"
                                             >
-                                                {copied ? <Check size={12} className="text-indigo-600" /> : <Copy size={12} />}
+                                                <UserPlus size={14} className="mr-1.5" /> Invite Teammate
                                             </Button>
+
+                                            {/* Secret invite code box */}
+                                            <div className="flex items-center bg-muted/30 border rounded-xl px-3 py-1.5 justify-between gap-3 shrink-0">
+                                                <div className="min-w-0">
+                                                    <p className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest leading-none mb-0.5">Invite Code</p>
+                                                    <p className="font-mono text-xs font-bold text-indigo-600 tracking-wider leading-none">
+                                                        {chatbot.organization?.inviteCode || 'N/A'}
+                                                    </p>
+                                                </div>
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="sm" 
+                                                    onClick={handleCopyCode}
+                                                    className="h-7 w-7 rounded-lg p-0 hover:bg-muted text-muted-foreground hover:text-indigo-600"
+                                                >
+                                                    {copied ? <Check size={12} className="text-indigo-600" /> : <Copy size={12} />}
+                                                </Button>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -338,12 +436,12 @@ export default function OrganizationTab() {
                                     <div className="space-y-2.5 bg-muted/20 p-4 rounded-xl border">
                                         <div className="flex justify-between items-baseline text-xs font-bold text-muted-foreground">
                                             <span>Allowance Usage</span>
-                                            <span className="text-indigo-600 font-extrabold">1,248 / 3,000 <span className="text-[10px] text-muted-foreground font-bold">Msg</span></span>
+                                            <span className="text-indigo-600 font-extrabold">{(chatbot?.messageUsage || 0).toLocaleString()} / 3,000 <span className="text-[10px] text-muted-foreground font-bold">Msg</span></span>
                                         </div>
                                         <div className="w-full bg-slate-200 rounded-full h-2">
                                             <div 
                                                 className="bg-indigo-600 h-2 rounded-full transition-all duration-500" 
-                                                style={{ width: '41.6%' }}
+                                                style={{ width: `${Math.min(100, ((chatbot?.messageUsage || 0) / 3000) * 100)}%` }}
                                             />
                                         </div>
                                         <p className="text-[9px] text-muted-foreground font-medium leading-normal pt-1">
@@ -395,6 +493,64 @@ export default function OrganizationTab() {
             </div>
 
             <PricingModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} />
+
+            {showInviteModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
+                    <Card className="w-full max-w-md bg-card border shadow-2xl rounded-2xl p-6 relative animate-scale-in">
+                        <button 
+                            onClick={() => setShowInviteModal(false)}
+                            className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                            <X size={16} />
+                        </button>
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="p-2 bg-indigo-50 rounded-lg text-indigo-600 border border-indigo-100">
+                                <UserPlus size={18} strokeWidth={2.5} />
+                            </div>
+                            <div>
+                                <h3 className="font-extrabold text-sm text-foreground">Invite Teammate</h3>
+                                <p className="text-[10px] text-muted-foreground">Simulate sending an invitation email to a support agent</p>
+                            </div>
+                        </div>
+                        
+                        <form onSubmit={handleSendInvite} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="invite-email" className="text-xs">
+                                    Email Address
+                                </Label>
+                                <Input 
+                                    id="invite-email"
+                                    type="email"
+                                    value={inviteEmail}
+                                    onChange={e => setInviteEmail(e.target.value)}
+                                    placeholder="agent@company.com"
+                                    className="text-xs h-10 border-indigo-100 bg-background focus-visible:ring-indigo-500 rounded-xl"
+                                    required
+                                    disabled={inviting}
+                                />
+                            </div>
+                            <div className="flex items-center justify-end gap-2 pt-2">
+                                <Button 
+                                    type="button" 
+                                    variant="ghost" 
+                                    onClick={() => setShowInviteModal(false)}
+                                    disabled={inviting}
+                                    className="h-10 text-xs font-bold rounded-xl"
+                                >
+                                    Cancel
+                                </Button>
+                                <Button 
+                                    type="submit" 
+                                    disabled={inviting || !inviteEmail.trim()}
+                                    className="h-10 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full font-bold text-xs shadow-sm transition-all duration-200 px-6"
+                                >
+                                    {inviting ? <Loader2 size={14} className="mr-1.5 animate-spin" /> : null} Send Mock Invite
+                                </Button>
+                            </div>
+                        </form>
+                    </Card>
+                </div>
+            )}
         </div>
     );
 }
