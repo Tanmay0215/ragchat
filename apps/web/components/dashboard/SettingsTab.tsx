@@ -1,7 +1,7 @@
 "use client";
 import React from 'react';
 import { 
-    Settings, FileText, Power, Trash2, Loader2, Copy, Check, Plus
+    Settings, FileText, Power, Trash2, Loader2, Copy, Check, Plus, Sparkles
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -229,6 +229,34 @@ export default function SettingsTab() {
                                         )}
                                     </Button>
                                 </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Live Demo Preview Card */}
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center gap-2">
+                                    <Sparkles size={20} className="text-amber-500" />
+                                    <CardTitle className="text-sm font-bold">Live Demo Preview</CardTitle>
+                                </div>
+                                <CardDescription className="text-xs">
+                                    Launch a mockup landing page for your company floating this configured chatbot.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="w-full text-xs font-bold gap-1.5 border-amber-200 hover:bg-amber-50/20"
+                                    onClick={() => {
+                                        const companySlug = chatbot?.organization?.name
+                                            ? chatbot.organization.name.toLowerCase().replace(/\s+/g, '-')
+                                            : chatbot?.name?.toLowerCase().replace(/\s+/g, '-') || 'demo';
+                                        window.open(`/demos/${encodeURIComponent(companySlug)}`, '_blank');
+                                    }}
+                                >
+                                    Launch Live Demo Page ↗
+                                </Button>
                             </CardContent>
                         </Card>
 

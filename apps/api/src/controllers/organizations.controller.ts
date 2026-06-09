@@ -211,9 +211,141 @@ export const updateChatbotOrganization = async (req: AuthRequest, res: any) => {
       }
     });
 
-    res.json({ success: true, chatbot: updatedChatbot });
+    if (!updatedChatbot) return res.status(404).json({ error: 'Chatbot not found after update' });
+
+    const usageResult = await db.select({ count: sql<number>`count(*)` })
+      .from(schema.message)
+      .where(and(
+        eq(schema.message.chatbotId, id),
+        eq(schema.message.role, 'model')
+      ));
+
+    const chatbotWithUsage = {
+      ...updatedChatbot,
+      messageUsage: Number(usageResult[0]?.count || 0)
+    };
+
+    res.json({ success: true, chatbot: chatbotWithUsage });
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to update chatbot organization' });
+  }
+};
+
+export const updateOrganization = async (req: AuthRequest, res: any) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+    const id = req.params.id as string;
+    const { name } = req.body;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Organization name is required' });
+    }
+
+    // Verify user is owner/admin of the organization
+    const myMembership = await db.query.organizationMember.findFirst({
+      where: and(
+        eq(schema.organizationMember.organizationId, id), 
+        eq(schema.organizationMember.userId, req.user.id)
+      )
+    });
+
+    if (!myMembership || (myMembership.role !== 'owner' && myMembership.role !== 'admin')) {
+      return res.status(403).json({ error: 'Forbidden: Only owners and admins can update the organization' });
+    }
+
+    const [updatedOrg] = await db.update(schema.organization)
+      .set({ name: name.trim(), updatedAt: new Date() })
+      .where(eq(schema.organization.id, id))
+      .returning();
+
+    res.json({ success: true, organization: updatedOrg });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to update organization' });
+  }
+};
+
+export const mockInviteMember = async (req: AuthRequest, res: any) => {
+  try {
+    if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+    const id = req.params.id as string;
+    const { email } = req.body;
+
+    if (!email || !email.trim()) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+
+    // Verify user is a member of the organization
+    const myMembership = await db.query.organizationMember.findFirst({
+      where: and(
+        eq(schema.organizationMember.organizationId, id), 
+        eq(schema.organizationMember.userId, req.user.id)
+      )
+    });
+
+    if (!myMembership) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    const emailTrimmed = email.trim().toLowerCase();
+
+    // Check if user exists
+    let invitee = await db.query.user.findFirst({
+      where: eq(schema.user.email, emailTrimmed)
+    });
+
+    if (!invitee) {
+      // Create a mock user
+      const emailPrefix = emailTrimmed.split('@')[0];
+      const name = emailPrefix.split(/[-_.]/).map((part: string) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+      
+      const [newMockUser] = await db.insert(schema.user).values({
+        name,
+        email: emailTrimmed,
+        emailVerified: true,
+        updatedAt: new Date(),
+      }).returning();
+      
+      invitee = newMockUser;
+    }
+
+    // Check if already a member of this organization
+    const existingMember = await db.query.organizationMember.findFirst({
+      where: and(
+        eq(schema.organizationMember.organizationId, id),
+        eq(schema.organizationMember.userId, invitee.id)
+      )
+    });
+
+    if (existingMember) {
+      return res.status(400).json({ error: 'User is already a member of this organization' });
+    }
+
+    // Add member as agent
+    const [membership] = await db.insert(schema.organizationMember).values({
+      organizationId: id,
+      userId: invitee.id,
+      role: 'agent',
+    }).returning();
+
+    // Re-query the full member object (with user details) so we can return it
+    const fullMember = await db.query.organizationMember.findFirst({
+      where: eq(schema.organizationMember.id, membership.id),
+      with: {
+        user: {
+          columns: { id: true, name: true, email: true, image: true }
+        }
+      }
+    });
+
+    res.json({ 
+      success: true, 
+      member: fullMember,
+      message: `Mock invitation email sent to ${emailTrimmed}!`
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to invite member' });
   }
 };

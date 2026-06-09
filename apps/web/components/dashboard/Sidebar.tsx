@@ -26,7 +26,9 @@ export default function Sidebar() {
 
     const navTo = (tab: Parameters<typeof setActiveTab>[0]) => {
         setActiveTab(tab);
-        setSidebarOpen(false);
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+            setSidebarOpen(false);
+        }
     };
 
     const unassignedCount = inboxConversations.filter(c => c.status === 'open' && c.mode === 'human').length;

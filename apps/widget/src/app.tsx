@@ -27,6 +27,8 @@ export function App() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const lastDispatchedMsgId = useRef<string | null>(null);
   const [config, setConfig] = useState<any>(null);
+  const configRef = useRef(config);
+  useEffect(() => { configRef.current = config; }, [config]);
   const [chatbotData, setChatbotData] = useState<any>(null);
   
   // Intercom-like state
@@ -110,7 +112,7 @@ export function App() {
 
   // Load chatbot data from public endpoint on config load
   useEffect(() => {
-    if (!config) return;
+    if (!config?.chatbotId) return;
     const fetchChatbotData = async () => {
       try {
         const res = await fetch(`${config.apiHost}/api/public/chatbots/${config.chatbotId}`);
@@ -125,11 +127,11 @@ export function App() {
       }
     };
     fetchChatbotData();
-  }, [config]);
+  }, [config?.chatbotId]);
 
   // Load conversation history on config load
   useEffect(() => {
-    if (!config) return;
+    if (!config?.chatbotId) return;
     const storedConvId = localStorage.getItem(`ragchat_conv_${config.chatbotId}`) || 
                          localStorage.getItem(`ragchat_session_id_${config.chatbotId}`);
     const storedUnread = localStorage.getItem(`ragchat_unread_${config.chatbotId}`);
@@ -152,7 +154,7 @@ export function App() {
       setMode('ai');
       setStatus('open');
     }
-  }, [config]);
+  }, [config?.chatbotId]);
 
   // Synchronize unread count when messages, isOpen, or config changes
   useEffect(() => {
@@ -208,7 +210,14 @@ export function App() {
       try {
         const res = await fetch(`${config.apiHost}/api/public/conversations/${conversationId}/messages`);
         if (!res.ok) return;
+        
+        // If the conversation was reset or switched in the meantime, ignore
+        if (conversationId !== conversationIdRef.current) return;
+
         const data = await res.json();
+        
+        // Re-check after parsing JSON
+        if (conversationId !== conversationIdRef.current) return;
         
         if (data.messages) {
           // Compare length and last message content to decide whether to update
@@ -281,7 +290,7 @@ export function App() {
       window.removeEventListener('ragchat:reset', handleReset);
       window.removeEventListener('ragchat:update-config', handleUpdateConfig);
     };
-  }, [config]);
+  }, [config?.chatbotId]);
 
   // Dispatch open/close events to parent page
   useEffect(() => {
@@ -422,11 +431,12 @@ export function App() {
   };
 
   const handleResetChat = () => {
-    if (!config) return;
-    localStorage.removeItem(`ragchat_conv_${config.chatbotId}`);
-    localStorage.removeItem(`ragchat_session_id_${config.chatbotId}`);
-    localStorage.removeItem(`ragchat_unread_${config.chatbotId}`);
-    localStorage.removeItem(`ragchat_last_read_${config.chatbotId}`);
+    const currentConfig = configRef.current;
+    if (!currentConfig) return;
+    localStorage.removeItem(`ragchat_conv_${currentConfig.chatbotId}`);
+    localStorage.removeItem(`ragchat_session_id_${currentConfig.chatbotId}`);
+    localStorage.removeItem(`ragchat_unread_${currentConfig.chatbotId}`);
+    localStorage.removeItem(`ragchat_last_read_${currentConfig.chatbotId}`);
     conversationIdRef.current = null;
     setConversationId(null);
     setMessages([]);
@@ -567,22 +577,105 @@ export function App() {
     const emailVal = bookingEmails[msgId] || '';
 
     if (isCompleted) {
+      // Build Google Calendar Link
+      const formatGoogleDate = (dateStr: string) => {
+        try {
+          return new Date(dateStr).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+        } catch (e) {
+          return '';
+        }
+      };
+      
+      const startStr = selectedSlot ? formatGoogleDate(selectedSlot.startTime) : '';
+      const endStr = selectedSlot ? formatGoogleDate(selectedSlot.endTime) : '';
+      const googleUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent('Consultation Chat Call')}&dates=${startStr}/${endStr}&details=${encodeURIComponent('Appointment booked via support assistant chat widget.')}&sf=true&output=xml`;
+
+      const downloadICS = () => {
+        if (!selectedSlot) return;
+        const icsContent = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//RAGChat//Scheduler//EN',
+          'CALSCALE:GREGORIAN',
+          'BEGIN:VEVENT',
+          `SUMMARY:Consultation Chat Call`,
+          `DTSTART:${startStr}`,
+          `DTEND:${endStr}`,
+          'DESCRIPTION:Appointment booked via support assistant chat widget.',
+          'STATUS:CONFIRMED',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].join('\r\n');
+
+        const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', 'appointment.ics');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      };
+
       return (
         <div style={{
           marginTop: '10px',
-          padding: '12px',
+          padding: '14px',
           background: '#ecfdf5',
           border: '1px solid #a7f3d0',
           borderRadius: '12px',
           color: '#065f46',
           fontSize: '10px',
-          fontWeight: 'bold',
           display: 'flex',
-          alignItems: 'center',
-          gap: '8px'
+          flexDirection: 'column',
+          gap: '10px'
         }}>
-          <span style={{ fontSize: '14px' }}>📅</span>
-          <span>Appointment successfully booked! Thank you.</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'bold' }}>
+            <span style={{ fontSize: '14px' }}>📅</span>
+            <span>Appointment successfully booked! Thank you.</span>
+          </div>
+          
+          {selectedSlot && (
+            <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
+              <a 
+                href={googleUrl} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                style={{
+                  flex: 1,
+                  padding: '6px 8px',
+                  background: '#047857',
+                  color: 'white',
+                  borderRadius: '6px',
+                  textAlign: 'center',
+                  textDecoration: 'none',
+                  fontWeight: 'bold',
+                  fontSize: '9px',
+                  display: 'inline-block'
+                }}
+              >
+                Add to Google Calendar
+              </a>
+              <button
+                type="button"
+                onClick={downloadICS}
+                style={{
+                  flex: 1,
+                  padding: '6px 8px',
+                  background: 'white',
+                  color: '#047857',
+                  border: '1px solid #a7f3d0',
+                  borderRadius: '6px',
+                  textAlign: 'center',
+                  fontWeight: 'bold',
+                  fontSize: '9px',
+                  cursor: 'pointer'
+                }}
+              >
+                Download .ics File
+              </button>
+            </div>
+          )}
         </div>
       );
     }
@@ -1031,7 +1124,7 @@ export function App() {
             <div ref={messagesEndRef} />
           </div>
           
-          {mode === 'ai' && status !== 'closed' && (
+          {mode === 'ai' && status !== 'closed' && messages.filter(m => m.role === 'user').length >= 3 && (
             <div className="chat-human-handoff-bar">
               <button onClick={handleTalkToHuman} className="chat-human-handoff-btn">
                 Talk to a human
@@ -1099,11 +1192,11 @@ export function App() {
         aria-label={isOpen ? 'Close chat' : 'Open chat'}
       >
         {isOpen ? (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M18 6L6 18M6 6L18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
           </svg>
         ) : (
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         )}

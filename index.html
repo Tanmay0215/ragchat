@@ -564,8 +564,8 @@
           headerBorderColor: "#f4f4f5",
           welcomeTitle: "How can we help?",
           welcomeSubtitle: "Our custom assistant is online.",
-          width: "380px",
-          height: "600px",
+          width: "360px",
+          height: "540px",
           position: "right",
           bottomOffset: "24px",
           sideOffset: "24px"
@@ -630,8 +630,8 @@
           
           welcomeTitle: welcomeTitleVal,
           welcomeSubtitle: welcomeSubtitleVal,
-          width: "380px",
-          height: "600px",
+          width: "360px",
+          height: "540px",
           position: positionVal,
           bottomOffset: "24px",
           sideOffset: "24px"
@@ -698,6 +698,17 @@
       // Initial call to render code block
       updateWidgetTheme();
     </script>
-    <script src="https://ragchat-widget.vercel.app/widget.js" async></script>
+    <script>
+      (function() {
+        const script = document.createElement('script');
+        script.async = true;
+        if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+          script.src = 'http://localhost:5173/widget.js';
+        } else {
+          script.src = 'https://ragchat-widget.vercel.app/widget.js';
+        }
+        document.body.appendChild(script);
+      })();
+    </script>
 </body>
 </html>
