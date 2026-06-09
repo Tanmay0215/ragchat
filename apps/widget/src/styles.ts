@@ -26,8 +26,8 @@ export const widgetStyles = `
   --ragchat-window-radius: var(--ragchat-config-window-radius, 32px);
   --ragchat-backdrop-blur: var(--ragchat-config-backdrop-blur, 16px);
 
-  --ragchat-width: var(--ragchat-config-width, 380px);
-  --ragchat-height: var(--ragchat-config-height, 600px);
+  --ragchat-width: var(--ragchat-config-width, 320px);
+  --ragchat-height: var(--ragchat-config-height, 500px);
 
   --ragchat-user-bubble-bg: var(--ragchat-config-user-bubble-bg, #09090b);
   --ragchat-user-bubble-text: var(--ragchat-config-user-bubble-text, #ffffff);
@@ -49,12 +49,12 @@ export const widgetStyles = `
 
 .chat-window {
   position: fixed;
-  bottom: calc(var(--ragchat-pos-bottom, 24px) + 76px);
+  bottom: calc(var(--ragchat-pos-bottom, 24px) + 60px);
   right: var(--ragchat-pos-right, 24px);
   left: var(--ragchat-pos-left, auto);
-  width: var(--ragchat-width, 380px);
-  height: var(--ragchat-height, 600px);
-  max-height: calc(100vh - var(--ragchat-pos-bottom, 24px) - 96px);
+  width: var(--ragchat-width, 360px);
+  height: var(--ragchat-height, 540px);
+  max-height: calc(100vh - var(--ragchat-pos-bottom, 24px) - 80px);
   background: var(--ragchat-window-bg, rgba(255, 255, 255, 0.95));
   backdrop-filter: blur(var(--ragchat-backdrop-blur, 16px));
   -webkit-backdrop-filter: blur(var(--ragchat-backdrop-blur, 16px));
@@ -81,7 +81,7 @@ export const widgetStyles = `
 }
 
 .chat-header {
-  padding: 24px 28px;
+  padding: 20px 24px;
   border-bottom: 1px solid var(--ragchat-header-border, #f4f4f5);
   display: flex;
   justify-content: space-between;
@@ -190,7 +190,7 @@ export const widgetStyles = `
 .chat-messages {
   flex: 1;
   overflow-y: auto;
-  padding: 24px 28px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -365,7 +365,7 @@ export const widgetStyles = `
 }
 
 .chat-input-area {
-  padding: 20px 24px;
+  padding: 16px 20px;
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(12px);
   border-top: 1px solid #f4f4f5;
@@ -441,9 +441,9 @@ export const widgetStyles = `
   bottom: var(--ragchat-pos-bottom, 24px);
   right: var(--ragchat-pos-right, 24px);
   left: var(--ragchat-pos-left, auto);
-  width: 64px;
-  height: 64px;
-  border-radius: 24px;
+  width: 48px;
+  height: 48px;
+  border-radius: 18px;
   border: none;
   background: var(--ragchat-toggle-bg, #09090b);
   color: var(--ragchat-toggle-icon, #ffffff);
@@ -618,7 +618,7 @@ export const widgetStyles = `
 /* Welcome Teaser Callout Styles */
 .chat-teaser {
   position: fixed;
-  bottom: 96px; /* positioned directly above the 64px button + some margin */
+  bottom: 80px; /* positioned directly above the 48px button + some margin */
   right: 24px;
   left: auto;
   width: 290px;

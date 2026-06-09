@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
     Database, FileText, Trash2, Loader2, UploadCloud, Search, 
-    RefreshCw, HardDrive, Cpu, AlertCircle, CheckCircle2, ShieldAlert,
+    RefreshCw, AlertCircle, ShieldAlert,
     Globe, Lock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -148,62 +148,7 @@ export default function KnowledgeBaseTab() {
                     </Button>
                 </div>
 
-                {/* Metrics Summary Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card className="bg-card/50 backdrop-blur-sm shadow-sm border border-muted/80">
-                        <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-                            <CardTitle className="text-xs font-semibold text-muted-foreground">Total Ingests</CardTitle>
-                            <FileText size={16} className="text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent className="p-4 pt-0">
-                            <div className="text-2xl font-bold">{totalDocs}</div>
-                            <p className="text-[10px] text-muted-foreground mt-1">Uploaded document files</p>
-                        </CardContent>
-                    </Card>
 
-                    <Card className="bg-card/50 backdrop-blur-sm shadow-sm border border-muted/80">
-                        <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-                            <CardTitle className="text-xs font-semibold text-muted-foreground">Indexing Status</CardTitle>
-                            <Loader2 size={16} className={`text-amber-500 ${processingDocs > 0 ? 'animate-spin' : ''}`} />
-                        </CardHeader>
-                        <CardContent className="p-4 pt-0">
-                            <div className="text-2xl font-bold flex items-baseline gap-2">
-                                {processingDocs}
-                                <span className="text-xs font-medium text-amber-500">Syncing</span>
-                            </div>
-                            <p className="text-[10px] text-muted-foreground mt-1">
-                                {processingDocs > 0 ? "Chunks currently embedding" : "All background queues complete"}
-                            </p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="bg-card/50 backdrop-blur-sm shadow-sm border border-muted/80">
-                        <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-                            <CardTitle className="text-xs font-semibold text-muted-foreground">Ready Sources</CardTitle>
-                            <CheckCircle2 size={16} className="text-emerald-500" />
-                        </CardHeader>
-                        <CardContent className="p-4 pt-0">
-                            <div className="text-2xl font-bold flex items-baseline gap-2">
-                                {readyDocs}
-                                <span className="text-xs font-medium text-emerald-500">Active</span>
-                            </div>
-                            <p className="text-[10px] text-muted-foreground mt-1">Successfully chunked & mapped</p>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="bg-card/50 backdrop-blur-sm shadow-sm border border-muted/80">
-                        <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between space-y-0">
-                            <CardTitle className="text-xs font-semibold text-muted-foreground">Embedding Spec</CardTitle>
-                            <Cpu size={16} className="text-violet-500" />
-                        </CardHeader>
-                        <CardContent className="p-4 pt-0">
-                            <div className="text-sm font-extrabold truncate text-violet-600 dark:text-violet-400 mt-1">
-                                Gemini Text Embedding
-                            </div>
-                            <p className="text-[10px] text-muted-foreground mt-1.5">768 dimensions • pgvector</p>
-                        </CardContent>
-                    </Card>
-                </div>
 
                 {/* Ingestion & List Workspace Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
@@ -341,17 +286,6 @@ export default function KnowledgeBaseTab() {
                             </CardContent>
                         </Card>
 
-                        {/* Security Warning Notification */}
-                        <div className="rounded-xl border border-indigo-100 bg-indigo-50/20 p-4 dark:border-indigo-900/30 dark:bg-indigo-950/10 space-y-2">
-                            <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 dark:text-indigo-400">
-                                <HardDrive size={14} />
-                                RAG Storage Compliance
-                            </div>
-                            <p className="text-[10px] text-muted-foreground leading-normal">
-                                Uploaded document chunks are indexed using 768-dimension dot-product similarity metrics. 
-                                Personal identifiable credentials should be sanitized before database ingest.
-                            </p>
-                        </div>
                     </div>
 
                     {/* Right Directory Table - Col Span 3 */}

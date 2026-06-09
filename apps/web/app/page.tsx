@@ -20,6 +20,8 @@ import {
   Code2,
   Menu,
   X,
+  Calendar,
+  Users,
 } from 'lucide-react';
 
 const impactStats = [
@@ -49,7 +51,7 @@ export default function Home() {
           };
         `}
       </Script>
-      <Script src="https://ragchat-widget.vercel.app/widget.js" strategy="afterInteractive" async />
+      <Script src={process.env.NODE_ENV === 'development' ? "http://localhost:5173/widget.js" : "https://ragchat-widget.vercel.app/widget.js"} strategy="afterInteractive" async />
 
       <script
         type="application/ld+json"
@@ -480,6 +482,54 @@ export default function Home() {
               </div>
             </div>
             
+          </div>
+        </div>
+      </section>
+
+      {/* ── FEATURE DESCRIPTIONS (Core Capabilities) ────────── */}
+      <section className="w-full bg-white py-20 lg:py-28 border-t border-b border-slate-100">
+        <div className="max-w-[1440px] mx-auto px-6 lg:px-12">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <SectionEyebrow>Core Capabilities</SectionEyebrow>
+            <h2 className="mt-3 sm:mt-5 text-3xl sm:text-4xl lg:text-[3.25rem] font-bold tracking-tight text-slate-900 leading-[1.1]">
+              A complete suite for customer engagement.
+            </h2>
+            <p className="mt-4 text-slate-500 text-base sm:text-lg leading-relaxed font-medium">
+              We go beyond standard chatbot wrappers, offering a fully integrated toolset to manage conversations, bookings, and support queues.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            {[
+              {
+                title: "Vector-First RAG Ingestion",
+                desc: "Upload PDFs, text documents, or scrape web URLs. We chunk, embed, and store your knowledge base using pgvector HNSW indexing to guarantee accurate, context-grounded AI replies.",
+                icon: <Database size={24} className="text-[#2A8E9E]" />
+              },
+              {
+                title: "Hybrid Human Handoff",
+                desc: "Never leave customers stuck. Enable seamless agent takeover from a collaborative live inbox where support teams can transition conversations from AI to human mode instantly.",
+                icon: <Users size={24} className="text-[#2A8E9E]" />
+              },
+              {
+                title: "Interactive Calendar Booking",
+                desc: "Sync with Google Calendar and define custom availability. Allow users to book consultations or visits directly within the floating Preact chat widget.",
+                icon: <Calendar size={24} className="text-[#2A8E9E]" />
+              },
+              {
+                title: "Unified Support Tickets",
+                desc: "Track customer queries from creation to resolution. Instantly log conversation transcripts as prioritized tickets inside a simple kanban dashboard.",
+                icon: <FileText size={24} className="text-[#2A8E9E]" />
+              }
+            ].map((feature, idx) => (
+              <div key={idx} className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-6 sm:p-8 hover:bg-slate-50 transition-colors shadow-soft flex flex-col items-start">
+                <div className="w-12 h-12 bg-[#2A8E9E]/10 rounded-xl flex items-center justify-center mb-6">
+                  {feature.icon}
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-3">{feature.title}</h3>
+                <p className="text-slate-500 text-sm leading-relaxed font-medium">{feature.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

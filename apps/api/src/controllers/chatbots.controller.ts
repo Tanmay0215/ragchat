@@ -1,6 +1,6 @@
 import { db } from '../db';
 import * as schema from '../db/schema';
-import { eq, asc, and } from 'drizzle-orm';
+import { eq, asc, and, inArray, sql } from 'drizzle-orm';
 import { AuthRequest } from '../middleware/auth';
 import fs from 'fs';
 import { processDocument, processLink } from '../services/rag';
@@ -10,13 +10,33 @@ export const getChatbots = async (req: AuthRequest, res: any) => {
     try {
         if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
-        const chatbots = await db.query.chatbot.findMany({
-            where: eq(schema.chatbot.userId, req.user.id),
-            with: {
-                organization: true
-            }
-        });
-        res.json({ chatbots });
+        let chatbots;
+        if (req.user.organizationId) {
+            chatbots = await db.query.chatbot.findMany({
+                where: eq(schema.chatbot.organizationId, req.user.organizationId),
+                with: { organization: true }
+            });
+        } else {
+            chatbots = await db.query.chatbot.findMany({
+                where: eq(schema.chatbot.userId, req.user.id),
+                with: { organization: true }
+            });
+        }
+
+        const chatbotsWithUsage = await Promise.all(chatbots.map(async (bot) => {
+            const usageResult = await db.select({ count: sql<number>`count(*)` })
+                .from(schema.message)
+                .where(and(
+                    eq(schema.message.chatbotId, bot.id),
+                    eq(schema.message.role, 'model')
+                ));
+            return {
+                ...bot,
+                messageUsage: Number(usageResult[0]?.count || 0)
+            };
+        }));
+
+        res.json({ chatbots: chatbotsWithUsage });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Failed to fetch chatbots' });
@@ -51,8 +71,19 @@ export const getChatbotById = async (req: AuthRequest, res: any) => {
         if (!hasAccess) {
             return res.status(403).json({ error: 'Forbidden' });
         }
+
+        const usageResult = await db.select({ count: sql<number>`count(*)` })
+            .from(schema.message)
+            .where(and(
+                eq(schema.message.chatbotId, chatbot.id),
+                eq(schema.message.role, 'model')
+            ));
+        const chatbotWithUsage = {
+            ...chatbot,
+            messageUsage: Number(usageResult[0]?.count || 0)
+        };
         
-        res.json({ chatbot });
+        res.json({ chatbot: chatbotWithUsage });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Failed to fetch chatbot' });
@@ -106,8 +137,20 @@ export const updateChatbot = async (req: AuthRequest, res: any) => {
                 organization: true
             }
         });
+        if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
 
-        res.json({ success: true, chatbot });
+        const usageResult = await db.select({ count: sql<number>`count(*)` })
+            .from(schema.message)
+            .where(and(
+                eq(schema.message.chatbotId, chatbot.id),
+                eq(schema.message.role, 'model')
+            ));
+        const chatbotWithUsage = {
+            ...chatbot,
+            messageUsage: Number(usageResult[0]?.count || 0)
+        };
+
+        res.json({ success: true, chatbot: chatbotWithUsage });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Failed to update chatbot' });
@@ -156,28 +199,68 @@ export const deleteChatbot = async (req: AuthRequest, res: any) => {
 export const uploadLogo = async (req: AuthRequest, res: any) => {
   try {
     if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
-    
-    const { name, organizationId, link, starterTemplates } = req.body; 
+
+    const { name, orgName, orgInviteCode, link, starterTemplates } = req.body;
     const files = req.files as Express.Multer.File[];
 
-    // If providing organizationId, verify user is in that organization
-    if (organizationId) {
-      const membership = await db.query.organizationMember.findFirst({
+    let orgId: string | null = null;
+
+    if (orgName && orgName.trim()) {
+      // Create new organization and add user as owner
+      const inviteCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+      const [org] = await db.insert(schema.organization).values({
+        name: orgName.trim(),
+        inviteCode,
+      }).returning();
+
+      await db.insert(schema.organizationMember).values({
+        organizationId: org.id,
+        userId: req.user.id,
+        role: 'owner',
+      });
+
+      await db.update(schema.user)
+        .set({ organizationId: org.id, updatedAt: new Date() })
+        .where(eq(schema.user.id, req.user.id));
+
+      orgId = org.id;
+    } else if (orgInviteCode && orgInviteCode.trim()) {
+      // Join existing organization as agent
+      const org = await db.query.organization.findFirst({
+        where: eq(schema.organization.inviteCode, orgInviteCode.trim().toUpperCase())
+      });
+
+      if (!org) {
+        return res.status(404).json({ error: 'Organization not found. Check the invite code.' });
+      }
+
+      const existingMember = await db.query.organizationMember.findFirst({
         where: and(
-          eq(schema.organizationMember.organizationId, organizationId),
+          eq(schema.organizationMember.organizationId, org.id),
           eq(schema.organizationMember.userId, req.user.id)
         )
       });
-      if (!membership) {
-        return res.status(403).json({ error: 'Forbidden: You are not a member of this organization' });
+
+      if (!existingMember) {
+        await db.insert(schema.organizationMember).values({
+          organizationId: org.id,
+          userId: req.user.id,
+          role: 'agent',
+        });
       }
+
+      await db.update(schema.user)
+        .set({ organizationId: org.id, updatedAt: new Date() })
+        .where(eq(schema.user.id, req.user.id));
+
+      orgId = org.id;
     }
 
     // 1. Create chatbot record
     const [newChatbot] = await db.insert(schema.chatbot).values({
         name: name || 'My Support Bot',
         userId: req.user.id,
-        organizationId: organizationId || null
+        organizationId: orgId
     }).returning();
 
     // 2. Process files through RAG pipeline (parse → chunk → embed → store)
@@ -288,8 +371,20 @@ We do not sell, rent, or lease your custom chat transcripts or corporate knowled
         where: eq(schema.chatbot.id, newChatbot.id),
         with: { organization: true }
     });
+    if (!chatbot) return res.status(404).json({ error: 'Chatbot not found after upload' });
 
-    res.json({ success: true, chatbot });
+    const usageResult = await db.select({ count: sql<number>`count(*)` })
+        .from(schema.message)
+        .where(and(
+            eq(schema.message.chatbotId, chatbot.id),
+            eq(schema.message.role, 'model')
+        ));
+    const chatbotWithUsage = {
+        ...chatbot,
+        messageUsage: Number(usageResult[0]?.count || 0)
+    };
+
+    res.json({ success: true, chatbot: chatbotWithUsage });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Upload failed' });
@@ -403,8 +498,32 @@ export const getChatbotAnalytics = async (req: AuthRequest, res: any) => {
       lastActivity = lastConversation.updatedAt.toISOString();
     }
 
+    // Calculate daily messages count
+    const dailyMessages: Record<string, number> = {};
+    allMessages.forEach(msg => {
+      const date = new Date(msg.createdAt).toISOString().split('T')[0];
+      dailyMessages[date] = (dailyMessages[date] || 0) + 1;
+    });
+    const messageUsageData = Object.entries(dailyMessages).map(([date, count]) => ({
+      time: date,
+      value: count
+    })).sort((a, b) => a.time.localeCompare(b.time));
+
+    // Calculate daily conversations count
+    const dailyConversations: Record<string, number> = {};
+    conversations.forEach(c => {
+      const date = new Date(c.createdAt).toISOString().split('T')[0];
+      dailyConversations[date] = (dailyConversations[date] || 0) + 1;
+    });
+    const conversationUsageData = Object.entries(dailyConversations).map(([date, count]) => ({
+      time: date,
+      value: count
+    })).sort((a, b) => a.time.localeCompare(b.time));
+
     res.json({ 
       tokenUsageData,
+      messageUsageData,
+      conversationUsageData,
       totalTokens,
       totalMessages,
       totalConversations,

@@ -123,10 +123,10 @@ The SDK and docs point to a simple browser embed flow:
 <script src="https://cdn.ragchat.app/widget.js" async></script>
 ```
 
-For local SDK development, see `apps/sdk` and `apps/sdk-demo`.
 
 ## Notes
 
 - The API uses Better Auth routes at `/api/auth`.
 - Chat responses and embeddings are powered by Gemini.
 - Document ingestion supports PDF and text-based files.
+- Organisation first approach

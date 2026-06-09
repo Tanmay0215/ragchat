@@ -13,6 +13,7 @@ export const user = pgTable("User", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("emailVerified").default(false).notNull(),
   image: text("image"),
+  organizationId: text("organizationId"),
   createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).notNull(),
 });
@@ -87,7 +88,7 @@ export const chatbot = pgTable("Chatbot", {
   createdAt: timestamp("createdAt", { precision: 3, mode: 'date' }).defaultNow().notNull(),
   updatedAt: timestamp("updatedAt", { precision: 3, mode: 'date' }).$defaultFn(() => new Date()).notNull(),
   userId: text("userId").notNull().references(() => user.id, { onDelete: "restrict", onUpdate: "cascade" }),
-  organizationId: text("organizationId").references(() => organization.id, { onDelete: "set null" }),
+  organizationId: text("organizationId").references(() => organization.id, { onDelete: "cascade" }),
 });
 
 export const conversation = pgTable("Conversation", {
@@ -114,10 +115,14 @@ export const message = pgTable("Message", {
   senderName: text("senderName"),
 });
 
-export const userRelations = relations(user, ({ many }) => ({
+export const userRelations = relations(user, ({ many, one }) => ({
   chatbots: many(chatbot),
   organizationMemberships: many(organizationMember),
   availabilities: many(bookingAvailability),
+  primaryOrganization: one(organization, {
+    fields: [user.organizationId],
+    references: [organization.id],
+  }),
 }));
 
 export const organizationRelations = relations(organization, ({ many }) => ({

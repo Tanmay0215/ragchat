@@ -6,10 +6,10 @@
 
 .chat-window {
   position: fixed;
-  bottom: 80px;
+  bottom: 68px;
   right: 20px;
-  width: 380px;
-  height: 600px;
+  width: 320px;
+  height: 500px;
   max-height: calc(100vh - 100px);
   background: white;
   border-radius: 16px;
@@ -364,8 +364,8 @@
   position: fixed;
   bottom: 20px;
   right: 20px;
-  width: 60px;
-  height: 60px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
   border: none;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -547,7 +547,7 @@
 /* Welcome Teaser Callout Styles */
 .chat-teaser {
   position: fixed;
-  bottom: 96px; /* positioned directly above the 64px button + some margin */
+  bottom: 80px; /* positioned directly above the 48px button + some margin */
   right: 24px;
   left: auto;
   width: 290px;

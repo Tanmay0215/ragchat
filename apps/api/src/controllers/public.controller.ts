@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { db } from '../db';
 import * as schema from '../db/schema';
-import { eq, desc, asc, and, or } from 'drizzle-orm';
+import { eq, desc, asc, and, or, sql } from 'drizzle-orm';
 
 export const getPublicChatbot = async (req: Request, res: Response) => {
   try {
@@ -28,6 +28,66 @@ export const getPublicChatbot = async (req: Request, res: Response) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to fetch chatbot config' });
+  }
+};
+
+export const getPublicChatbotByCompany = async (req: Request, res: Response) => {
+  try {
+    const { company } = req.params;
+    if (!company) {
+      return res.status(400).json({ error: 'Company parameter is required' });
+    }
+
+    const companyStr = company as string;
+    const companyClean = companyStr.toLowerCase().replace(/-/g, ' ');
+
+    // 1. Try finding by organization name (case-insensitive)
+    const org = await db.query.organization.findFirst({
+      where: sql`lower(${schema.organization.name}) = ${companyClean} or lower(${schema.organization.name}) = ${companyStr.toLowerCase()}`
+    });
+
+    let chatbot = null;
+    if (org) {
+      chatbot = await db.query.chatbot.findFirst({
+        where: eq(schema.chatbot.organizationId, org.id),
+      });
+    }
+
+    // 2. If not found by organization, try finding by chatbot name or chatbot ID directly
+    if (!chatbot) {
+      chatbot = await db.query.chatbot.findFirst({
+        where: sql`lower(${schema.chatbot.name}) = ${companyClean} or lower(${schema.chatbot.name}) = ${companyStr.toLowerCase()} or ${schema.chatbot.id} = ${companyStr}`
+      });
+    }
+
+    if (!chatbot) {
+      return res.status(404).json({ error: 'Chatbot not found for the specified company' });
+    }
+
+    // Retrieve organization name if not already resolved
+    let orgName = org ? org.name : null;
+    if (!orgName && chatbot.organizationId) {
+      const chatbotOrg = await db.query.organization.findFirst({
+        where: eq(schema.organization.id, chatbot.organizationId),
+      });
+      if (chatbotOrg) orgName = chatbotOrg.name;
+    }
+
+    res.json({
+      chatbot: {
+        id: chatbot.id,
+        name: chatbot.name,
+        welcomeMessage: chatbot.welcomeMessage,
+        suggestedQuestions: chatbot.suggestedQuestions || [],
+        teaserEnabled: chatbot.teaserEnabled,
+        teaserTitle: chatbot.teaserTitle,
+        teaserSubtitle: chatbot.teaserSubtitle,
+        organizationName: orgName || chatbot.name
+      }
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Failed to fetch chatbot config by company' });
   }
 };
 
@@ -348,5 +408,67 @@ export const createPublicBooking = async (req: any, res: any) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ error: 'Failed to record booking' });
+  }
+};
+
+/**
+ * Serve all active bookings for a chatbot in iCal (.ics) format
+ */
+export const getPublicBookingsICalFeed = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params; // chatbotId
+    const chatbot = await db.query.chatbot.findFirst({
+      where: eq(schema.chatbot.id, id as string),
+    });
+
+    if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
+
+    // Fetch active bookings (pending, confirmed)
+    const bookings = await db.query.booking.findMany({
+      where: and(
+        eq(schema.booking.chatbotId, chatbot.id),
+        or(
+          eq(schema.booking.status, 'pending'),
+          eq(schema.booking.status, 'confirmed')
+        )
+      ),
+      orderBy: [asc(schema.booking.startTime)],
+    });
+
+    // Generate iCal content
+    const icsLines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      `PRODID:-//RAGChat//ChatbotBookings//EN`,
+      'CALSCALE:GREGORIAN',
+      `X-WR-CALNAME:RAGChat - ${chatbot.name} Bookings`,
+      'METHOD:PUBLISH'
+    ];
+
+    const formatICalDate = (date: Date) => {
+      return date.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    };
+
+    for (const b of bookings) {
+      icsLines.push('BEGIN:VEVENT');
+      icsLines.push(`UID:booking-${b.id}@ragchat.com`);
+      icsLines.push(`DTSTAMP:${formatICalDate(new Date(b.createdAt))}`);
+      icsLines.push(`DTSTART:${formatICalDate(new Date(b.startTime))}`);
+      icsLines.push(`DTEND:${formatICalDate(new Date(b.endTime))}`);
+      icsLines.push(`SUMMARY:${b.title}`);
+      icsLines.push(`DESCRIPTION:Customer: ${b.customerName} (${b.customerEmail})\\nStatus: ${b.status}`);
+      icsLines.push('END:VEVENT');
+    }
+
+    icsLines.push('END:VCALENDAR');
+
+    const icsContent = icsLines.join('\r\n');
+
+    res.setHeader('Content-Type', 'text/calendar; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="bookings-${chatbot.id}.ics"`);
+    res.send(icsContent);
+  } catch (e) {
+    console.error('Error generating iCal feed:', e);
+    res.status(500).json({ error: 'Failed to generate iCal feed' });
   }
 };
