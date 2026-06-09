@@ -33,6 +33,7 @@ export default function BookingsTab() {
         handleUpdateBooking,
         handleDeleteBooking,
         handleSaveAvailability,
+        importGoogleCalendar,
         setActiveTab,
         setInboxCurrentConvId
     } = useInboxStore();
@@ -48,6 +49,82 @@ export default function BookingsTab() {
 
     // Manual Creation Form Modal State
     const [showCreateModal, setShowCreateModal] = useState(false);
+
+    // Google Calendar Sync Modal State
+    const [showSyncModal, setShowSyncModal] = useState(false);
+
+    // Parse Google Calendar .ics file content
+    const parseICS = (text: string) => {
+        const events: Array<{ title: string; startTime: string; endTime: string }> = [];
+        const eventRegex = /BEGIN:VEVENT([\s\S]*?)END:VEVENT/g;
+        let match;
+        
+        const parseICSDate = (dateStr: string) => {
+            if (!dateStr) return null;
+            const cleaned = dateStr.replace(/[^0-9T]/g, '');
+            if (cleaned.length < 15) return null;
+            const year = cleaned.slice(0, 4);
+            const month = cleaned.slice(4, 6);
+            const day = cleaned.slice(6, 8);
+            const hour = cleaned.slice(9, 11);
+            const minute = cleaned.slice(11, 13);
+            const second = cleaned.slice(13, 15);
+            
+            const isUTC = dateStr.endsWith('Z');
+            if (isUTC) {
+                return new Date(Date.UTC(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hour), parseInt(minute), parseInt(second)));
+            } else {
+                return new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hour), parseInt(minute), parseInt(second));
+            }
+        };
+
+        while ((match = eventRegex.exec(text)) !== null) {
+            const eventContent = match[1];
+            const summaryMatch = eventContent.match(/SUMMARY:(.*)/i);
+            const dtstartMatch = eventContent.match(/DTSTART(?:;[^:]*)?:(.*)/i);
+            const dtendMatch = eventContent.match(/DTEND(?:;[^:]*)?:(.*)/i);
+            
+            const title = summaryMatch ? summaryMatch[1].trim() : 'Google Calendar Event (Busy)';
+            const startVal = dtstartMatch ? dtstartMatch[1].trim() : '';
+            const endVal = dtendMatch ? dtendMatch[1].trim() : '';
+            
+            const startTime = parseICSDate(startVal);
+            const endTime = parseICSDate(endVal);
+            
+            if (startTime && endTime) {
+                events.push({
+                    title,
+                    startTime: startTime.toISOString(),
+                    endTime: endTime.toISOString()
+                });
+            }
+        }
+        return events;
+    };
+
+    const handleICSFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async (event) => {
+            const text = event.target?.result as string;
+            if (!text) return;
+            const parsedEvents = parseICS(text);
+            if (parsedEvents.length === 0) {
+                toast.error("No calendar events found in the uploaded file.");
+                return;
+            }
+            try {
+                await importGoogleCalendar(parsedEvents);
+                setShowSyncModal(false);
+            } catch (err) {
+                console.error(err);
+                toast.error("An error occurred during sync.");
+            }
+        };
+        reader.readAsText(file);
+    };
     const [createForm, setCreateForm] = useState({
         title: 'Customer Consultation',
         customerName: '',
@@ -247,10 +324,10 @@ export default function BookingsTab() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                    <div className="flex bg-muted/60 p-0.5 rounded-xl border shrink-0 text-xs font-semibold">
+                    <div className="flex bg-muted/60 p-0.5 rounded-lg border shrink-0 text-xs font-semibold">
                         <button
                             onClick={() => setSubTab('appointments')}
-                            className={`px-3 py-1.5 rounded-lg transition-all ${
+                            className={`px-3 py-1.5 rounded-md transition-all ${
                                 subTab === 'appointments' 
                                     ? 'bg-card text-foreground shadow-sm' 
                                     : 'text-muted-foreground hover:text-foreground'
@@ -260,7 +337,7 @@ export default function BookingsTab() {
                         </button>
                         <button
                             onClick={() => setSubTab('availability')}
-                            className={`px-3 py-1.5 rounded-lg transition-all ${
+                            className={`px-3 py-1.5 rounded-md transition-all ${
                                 subTab === 'availability' 
                                     ? 'bg-card text-foreground shadow-sm' 
                                     : 'text-muted-foreground hover:text-foreground'
@@ -272,8 +349,17 @@ export default function BookingsTab() {
 
                     <Button 
                         size="sm" 
+                        variant="outline"
+                        onClick={() => setShowSyncModal(true)}
+                        className="border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs h-9 rounded-lg shadow-sm px-4 flex items-center gap-1.5 shrink-0"
+                    >
+                        📅 Sync Google Calendar
+                    </Button>
+
+                    <Button 
+                        size="sm" 
                         onClick={() => setShowCreateModal(true)}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 rounded-xl shadow-sm px-4 flex items-center gap-1 shrink-0"
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-9 rounded-lg shadow-sm px-4 flex items-center gap-1 shrink-0"
                     >
                         <Plus size={14} /> New Appointment
                     </Button>
@@ -293,24 +379,20 @@ export default function BookingsTab() {
                             className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto"
                         >
 
-                            {/* Schedule board or scannable listing */}
-                            {loadingBookings ? (
-                                <div className="flex flex-col items-center justify-center py-20 bg-card border rounded-2xl gap-3">
-                                    <Loader2 className="animate-spin text-indigo-600 h-6 w-6" />
-                                    <p className="text-xs text-muted-foreground font-semibold">Synchronizing scheduler cockpit...</p>
-                                </div>
-                            ) : (
-                                /* GORGEOUS CALENDAR VIEW */
-                                <div className="bg-card border rounded-3xl p-6 shadow-sm select-none">
-                                    {/* Calendar Header with Navigation */}
-                                    <div className="flex items-center justify-between mb-6 pb-4 border-b">
-                                        <div className="space-y-0.5">
-                                            <h3 className="font-black text-sm uppercase tracking-wide text-indigo-600">
-                                                {calendarView === 'month' 
-                                                    ? monthYearStr 
-                                                    : currentDay.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-                                                }
-                                            </h3>
+                            {/* GORGEOUS CALENDAR VIEW */}
+                            <div className="bg-card border rounded-xl p-6 shadow-sm select-none">
+                                {/* Calendar Header with Navigation */}
+                                <div className="flex items-center justify-between mb-6 pb-4 border-b">
+                                    <div className="space-y-0.5">
+                                        <h3 className="font-black text-sm uppercase tracking-wide text-indigo-600 flex items-center gap-2">
+                                            {calendarView === 'month' 
+                                                ? monthYearStr 
+                                                : currentDay.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+                                            }
+                                            {loadingBookings && (
+                                                <Loader2 className="animate-spin text-indigo-600 h-4 w-4" />
+                                            )}
+                                        </h3>
                                             <p className="text-[10px] text-muted-foreground">Click an empty slot to schedule manually, or select any booking to review details.</p>
                                         </div>
                                         <div className="flex items-center gap-4">
@@ -350,7 +432,7 @@ export default function BookingsTab() {
                                                             setCurrentDay(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() - 1));
                                                         }
                                                     }}
-                                                    className="h-8 px-2.5 rounded-xl hover:bg-muted text-[10px] font-bold"
+                                                    className="h-8 px-2.5 rounded-lg hover:bg-muted text-[10px] font-bold"
                                                 >
                                                     Prev
                                                 </Button>
@@ -361,7 +443,7 @@ export default function BookingsTab() {
                                                         if (calendarView === 'month') setCurrentMonth(new Date());
                                                         else setCurrentDay(new Date());
                                                     }}
-                                                    className="h-8 px-3 rounded-xl hover:bg-muted text-[10px] font-bold"
+                                                    className="h-8 px-3 rounded-lg hover:bg-muted text-[10px] font-bold"
                                                 >
                                                     Today
                                                 </Button>
@@ -375,7 +457,7 @@ export default function BookingsTab() {
                                                             setCurrentDay(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 1));
                                                         }
                                                     }}
-                                                    className="h-8 px-2.5 rounded-xl hover:bg-muted text-[10px] font-bold"
+                                                    className="h-8 px-2.5 rounded-lg hover:bg-muted text-[10px] font-bold"
                                                 >
                                                     Next
                                                 </Button>
@@ -414,7 +496,7 @@ export default function BookingsTab() {
                                                         });
                                                         setShowCreateModal(true);
                                                     }}
-                                                    className={`min-h-[60px] sm:min-h-[105px] border rounded-xl sm:rounded-2xl p-1 sm:p-2.5 transition-all cursor-pointer relative group flex flex-col justify-between ${
+                                                    className={`min-h-[60px] sm:min-h-[105px] border rounded-md sm:rounded-lg p-1 sm:p-2.5 transition-all cursor-pointer relative group flex flex-col justify-between ${
                                                         isCurrentMonth 
                                                             ? 'bg-card hover:bg-muted/10 border-slate-200' 
                                                             : 'bg-muted/10 text-slate-400 border-dashed border-slate-100 hover:bg-muted/20'
@@ -430,7 +512,7 @@ export default function BookingsTab() {
                                                             {date.getDate()}
                                                         </span>
                                                         
-                                                        {dayBookings.length > 0 && (
+                                                        {!loadingBookings && dayBookings.length > 0 && (
                                                             <span className="text-[8px] bg-slate-100 border text-slate-700 font-extrabold px-1.5 py-0.5 rounded-full hidden sm:inline-block">
                                                                 {dayBookings.length}
                                                             </span>
@@ -439,52 +521,67 @@ export default function BookingsTab() {
                                                     
                                                     {/* Bookings bullet/pill list (desktop only) */}
                                                     <div className="hidden md:block space-y-1 flex-1 overflow-y-auto max-h-[70px] pr-0.5" onClick={(e) => e.stopPropagation()}>
-                                                        {dayBookings.slice(0, 3).map(b => {
-                                                            const timeStr = new Date(b.startTime).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
-                                                            
-                                                            return (
-                                                                <div
-                                                                    key={b.id}
-                                                                    onClick={() => setSelectedBooking(b)}
-                                                                    className={`p-1 rounded-lg text-[8px] font-bold border transition-all truncate hover:-translate-y-0.5 shadow-sm ${
-                                                                        b.status === 'confirmed'
-                                                                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                                                                            : b.status === 'completed'
-                                                                                ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
-                                                                                : b.status === 'cancelled'
-                                                                                    ? 'bg-rose-50 text-rose-800 border-rose-250 hover:bg-rose-100'
-                                                                                    : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
-                                                                    }`}
-                                                                >
-                                                                    <span className="opacity-80 pr-1">{timeStr}</span>
-                                                                    <span>{b.customerName || b.title}</span>
-                                                                </div>
-                                                            );
-                                                        })}
-                                                        
-                                                        {dayBookings.length > 3 && (
-                                                            <div className="text-[7px] font-bold text-center text-muted-foreground bg-muted py-0.5 rounded">
-                                                                + {dayBookings.length - 3} more
+                                                        {loadingBookings ? (
+                                                            <div className="space-y-1 animate-pulse">
+                                                                <div className="h-2.5 bg-muted rounded w-full" />
+                                                                <div className="h-2.5 bg-muted rounded w-3/4" />
                                                             </div>
+                                                        ) : (
+                                                            <>
+                                                                {dayBookings.slice(0, 3).map(b => {
+                                                                    const timeStr = new Date(b.startTime).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+                                                                    
+                                                                    return (
+                                                                        <div
+                                                                            key={b.id}
+                                                                            onClick={() => setSelectedBooking(b)}
+                                                                            className={`p-1 rounded-lg text-[8px] font-bold border transition-all truncate hover:-translate-y-0.5 shadow-sm ${
+                                                                                b.status === 'confirmed'
+                                                                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                                                                                    : b.status === 'completed'
+                                                                                        ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                                                                                        : b.status === 'cancelled'
+                                                                                            ? 'bg-rose-50 text-rose-800 border-rose-250 hover:bg-rose-100'
+                                                                                            : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'
+                                                                            }`}
+                                                                        >
+                                                                            <span className="opacity-80 pr-1">{timeStr}</span>
+                                                                            <span>{b.customerName || b.title}</span>
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                                
+                                                                {dayBookings.length > 3 && (
+                                                                    <div className="text-[7px] font-bold text-center text-muted-foreground bg-muted py-0.5 rounded">
+                                                                        + {dayBookings.length - 3} more
+                                                                    </div>
+                                                                )}
+                                                            </>
                                                         )}
                                                     </div>
 
                                                     {/* Mobile dot indicator */}
                                                     <div className="flex md:hidden items-center justify-center gap-0.5 mt-1 overflow-hidden h-1.5 w-full">
-                                                        {dayBookings.slice(0, 3).map(b => (
-                                                            <span 
-                                                                key={b.id} 
-                                                                className={`w-1 h-1 rounded-full shrink-0 ${
-                                                                    b.status === 'confirmed'
-                                                                        ? 'bg-emerald-550 bg-emerald-500'
-                                                                        : b.status === 'cancelled'
-                                                                            ? 'bg-rose-550 bg-rose-500'
-                                                                            : 'bg-indigo-550 bg-indigo-500'
-                                                                }`} 
-                                                            />
-                                                        ))}
-                                                        {dayBookings.length > 3 && (
-                                                            <span className="w-1 h-1 rounded-full bg-slate-400 shrink-0" />
+                                                        {loadingBookings ? (
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-slate-350 animate-pulse shrink-0" />
+                                                        ) : (
+                                                            <>
+                                                                {dayBookings.slice(0, 3).map(b => (
+                                                                    <span 
+                                                                        key={b.id} 
+                                                                        className={`w-1 h-1 rounded-full shrink-0 ${
+                                                                            b.status === 'confirmed'
+                                                                                ? 'bg-emerald-550 bg-emerald-500'
+                                                                                : b.status === 'cancelled'
+                                                                                    ? 'bg-rose-550 bg-rose-500'
+                                                                                    : 'bg-indigo-550 bg-indigo-500'
+                                                                        }`} 
+                                                                    />
+                                                                ))}
+                                                                {dayBookings.length > 3 && (
+                                                                    <span className="w-1 h-1 rounded-full bg-slate-400 shrink-0" />
+                                                                )}
+                                                            </>
                                                         )}
                                                     </div>
                                                 </div>
@@ -494,7 +591,7 @@ export default function BookingsTab() {
                                     </>
                                 ) : (
                                     /* Daily View Grid */
-                                    <div className="flex flex-col border rounded-2xl overflow-hidden bg-card mt-2">
+                                    <div className="flex flex-col border rounded-lg overflow-hidden bg-card mt-2">
                                         {Array.from({ length: 24 }).map((_, hour) => {
                                             const hourBookings = getBookingsForDate(currentDay).filter(b => {
                                                 const d = new Date(b.startTime);
@@ -533,7 +630,7 @@ export default function BookingsTab() {
                                                                         <div
                                                                             key={b.id}
                                                                             onClick={() => setSelectedBooking(b)}
-                                                                            className={`px-3 py-1.5 rounded-xl border shadow-sm cursor-pointer transition-all hover:-translate-y-0.5 ${
+                                                                            className={`px-3 py-1.5 rounded-lg border shadow-sm cursor-pointer transition-all hover:-translate-y-0.5 ${
                                                                                 b.status === 'confirmed'
                                                                                     ? 'bg-emerald-50/80 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                                                                                     : b.status === 'completed'
@@ -563,7 +660,6 @@ export default function BookingsTab() {
                                     </div>
                                 )}
                                 </div>
-                            )}
                         </motion.div>
                     ) : (
                         <motion.div 
@@ -712,6 +808,50 @@ export default function BookingsTab() {
                                                 {new Date(selectedBooking.startTime).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} - {new Date(selectedBooking.endTime).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
                                             </p>
                                         </div>
+                                    </div>
+
+                                    {/* Calendar Integration */}
+                                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-dashed">
+                                        <a
+                                            href={`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(selectedBooking.title)}&dates=${new Date(selectedBooking.startTime).toISOString().replace(/[-:]/g, '').split('.')[0]}Z/${new Date(selectedBooking.endTime).toISOString().replace(/[-:]/g, '').split('.')[0]}Z&details=${encodeURIComponent(`Client: ${selectedBooking.customerName || ''} (${selectedBooking.customerEmail || ''})\nBooked via RAGChat.`)}&sf=true&output=xml`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="h-8 px-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[9px] rounded-lg flex items-center justify-center gap-1 transition-colors text-center"
+                                        >
+                                            📅 Google Calendar
+                                        </a>
+                                        <button
+                                            onClick={() => {
+                                                const startStr = new Date(selectedBooking.startTime).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                                                const endStr = new Date(selectedBooking.endTime).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+                                                const icsContent = [
+                                                    'BEGIN:VCALENDAR',
+                                                    'VERSION:2.0',
+                                                    'PRODID:-//RAGChat//AdminScheduler//EN',
+                                                    'CALSCALE:GREGORIAN',
+                                                    'BEGIN:VEVENT',
+                                                    `SUMMARY:${selectedBooking.title}`,
+                                                    `DTSTART:${startStr}`,
+                                                    `DTEND:${endStr}`,
+                                                    `DESCRIPTION:Client: ${selectedBooking.customerName || ''} (${selectedBooking.customerEmail || ''})`,
+                                                    'STATUS:CONFIRMED',
+                                                    'END:VEVENT',
+                                                    'END:VCALENDAR'
+                                                ].join('\r\n');
+
+                                                const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8;' });
+                                                const url = URL.createObjectURL(blob);
+                                                const link = document.createElement('a');
+                                                link.href = url;
+                                                link.setAttribute('download', `booking-${selectedBooking.id.slice(0,8)}.ics`);
+                                                document.body.appendChild(link);
+                                                link.click();
+                                                document.body.removeChild(link);
+                                            }}
+                                            className="h-8 px-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-[9px] rounded-lg flex items-center justify-center gap-1 transition-colors"
+                                        >
+                                            📥 Download .ics
+                                        </button>
                                     </div>
 
                                     {/* Customer profile */}
@@ -947,6 +1087,116 @@ export default function BookingsTab() {
                                     </Button>
                                 </div>
                             </form>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* GOOGLE CALENDAR SYNC MODAL */}
+            <AnimatePresence>
+                {showSyncModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                        {/* Background Overlay */}
+                        <motion.div 
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            onClick={() => setShowSyncModal(false)}
+                            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+                        />
+
+                        {/* Modal Container */}
+                        <motion.div 
+                            initial={{ scale: 0.95, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            exit={{ scale: 0.95, opacity: 0 }}
+                            className="bg-card rounded-2xl border shadow-2xl overflow-hidden max-w-md w-full p-6 md:p-8 z-10 relative select-none text-foreground"
+                        >
+                            <div className="flex items-center gap-3 border-b pb-4 mb-6">
+                                <div className="p-2.5 bg-indigo-50 rounded-lg text-indigo-600 border border-indigo-100">
+                                    <CalendarIcon size={18} strokeWidth={2.5} />
+                                </div>
+                                <div>
+                                    <h3 className="font-extrabold text-sm text-foreground">Sync with Google Calendar</h3>
+                                    <p className="text-[10px] text-muted-foreground">Add and view your bookings directly in Google Calendar</p>
+                                </div>
+                            </div>
+
+                            <div className="space-y-5 text-xs">
+                                <p className="text-muted-foreground leading-normal text-[11px]">
+                                    You can synchronize your RAGChat bookings with Google Calendar automatically by creating a dedicated calendar and subscribing to your live feed.
+                                </p>
+
+                                {/* Step 1: Create new calendar */}
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-extrabold text-[10px] uppercase text-slate-500">Step 1: Create a Dedicated Calendar</span>
+                                    </div>
+                                    <p className="text-[10px] text-muted-foreground leading-relaxed">
+                                        Create a clean, dedicated calendar in Google Calendar to keep your scheduled bookings separate from your personal events.
+                                    </p>
+                                    <a 
+                                        href="https://calendar.google.com/calendar/r/settings/createcalendar"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex w-full items-center justify-center gap-2 h-9 rounded-xl border border-indigo-100 bg-indigo-50/50 hover:bg-indigo-50 text-indigo-700 font-extrabold text-xs transition-colors shadow-sm"
+                                    >
+                                        ➕ Create New Google Calendar
+                                    </a>
+                                </div>
+
+                                {/* Step 2: Subscribe/Add Feed */}
+                                <div className="space-y-2 border-t pt-4">
+                                    <span className="font-extrabold text-[10px] uppercase text-slate-500 block">Step 2: Subscribe to Calendar Feed</span>
+                                    <p className="text-[10px] text-muted-foreground leading-relaxed">
+                                        Link the live RAGChat feed so that any booked appointments appear and update in your calendar automatically.
+                                    </p>
+                                    
+                                    <div className="flex flex-col gap-2">
+                                        <a 
+                                            href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(chatbot?.id ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/public/chatbots/${chatbot.id}/bookings/feed.ics` : '')}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex w-full items-center justify-center gap-2 h-9 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs transition-colors shadow-sm"
+                                        >
+                                            🔗 Subscribe in Google Calendar
+                                        </a>
+
+                                        <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-900/40 p-2 rounded-xl border border-slate-100 mt-1">
+                                            <input 
+                                                type="text" 
+                                                readOnly 
+                                                value={chatbot?.id ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/public/chatbots/${chatbot.id}/bookings/feed.ics` : ''}
+                                                className="bg-transparent border-0 text-[9px] text-slate-500 font-mono focus:outline-none flex-1 truncate select-all"
+                                            />
+                                            <button 
+                                                type="button" 
+                                                onClick={() => {
+                                                    const url = chatbot?.id ? `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/api/public/chatbots/${chatbot.id}/bookings/feed.ics` : '';
+                                                    if (url) {
+                                                        navigator.clipboard.writeText(url);
+                                                        toast.success("Calendar feed link copied to clipboard!");
+                                                    }
+                                                }}
+                                                className="px-2 py-1 bg-white hover:bg-slate-50 text-slate-700 font-bold border rounded-lg text-[9px] shadow-xs shrink-0 transition-colors"
+                                            >
+                                                Copy
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-end pt-4 border-t gap-2">
+                                    <Button 
+                                        type="button" 
+                                        variant="outline"
+                                        onClick={() => setShowSyncModal(false)}
+                                        className="h-9 border text-slate-600 rounded-full font-bold text-xs shadow-sm hover:bg-slate-50 px-4"
+                                    >
+                                        Close
+                                    </Button>
+                                </div>
+                            </div>
                         </motion.div>
                     </div>
                 )}

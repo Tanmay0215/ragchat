@@ -104,8 +104,8 @@ export function App() {
       
       welcomeTitle,
       welcomeSubtitle,
-      width: "380px",
-      height: "600px",
+      width: "360px",
+      height: "540px",
       position,
       bottomOffset: "24px",
       sideOffset: "24px"

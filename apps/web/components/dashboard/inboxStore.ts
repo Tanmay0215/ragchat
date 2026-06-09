@@ -3,6 +3,8 @@ import { toast } from 'sonner';
 
 interface AnalyticsType {
     tokenUsageData: Array<{ time: string; value: number }>;
+    messageUsageData?: Array<{ time: string; value: number }>;
+    conversationUsageData?: Array<{ time: string; value: number }>;
     totalTokens: number;
     totalMessages: number;
     totalConversations: number;
@@ -148,7 +150,10 @@ interface InboxState {
     handleCreateBooking: (payload: { title: string; customerName: string; customerEmail: string; startTime: string; endTime: string; conversationId?: string | null; assignedToId?: string | null; status?: string }) => Promise<any>;
     handleUpdateBooking: (id: string, updates: { title?: string; customerName?: string; customerEmail?: string; startTime?: string; endTime?: string; status?: string; assignedToId?: string | null; conversationId?: string | null }) => Promise<void>;
     handleDeleteBooking: (id: string) => Promise<void>;
+    importGoogleCalendar: (events: Array<{ title: string; startTime: string; endTime: string }>) => Promise<void>;
     handleSaveAvailability: (slots: Array<{ dayOfWeek: number; slotStart: string; slotEnd: string }>) => Promise<void>;
+    handleUpdateOrganizationName: (orgId: string, name: string) => Promise<void>;
+    handleMockInviteMember: (orgId: string, email: string) => Promise<void>;
 }
 
 export const useInboxStore = create<InboxState>((set, get) => ({
@@ -174,6 +179,8 @@ export const useInboxStore = create<InboxState>((set, get) => ({
     // Analytics States
     analytics: {
         tokenUsageData: [],
+        messageUsageData: [],
+        conversationUsageData: [],
         totalTokens: 0,
         totalMessages: 0,
         totalConversations: 0,
@@ -988,6 +995,33 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         }
     },
 
+    importGoogleCalendar: async (events) => {
+        const { chatbot } = get();
+        if (!chatbot?.id) return;
+        set({ loadingBookings: true });
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/bookings/google-sync`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chatbotId: chatbot.id, events }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                const data = await res.json();
+                set({ bookings: data.bookings || [] });
+                toast.success("Google Calendar slots synchronized successfully!");
+            } else {
+                toast.error("Failed to synchronize Google Calendar slots.");
+            }
+        } catch (e) {
+            console.error(e);
+            toast.error("An error occurred during synchronization.");
+        } finally {
+            set({ loadingBookings: false });
+        }
+    },
+
     handleCreateBooking: async (payload) => {
         const { chatbot } = get();
         if (!chatbot?.id) return;
@@ -1099,6 +1133,62 @@ export const useInboxStore = create<InboxState>((set, get) => ({
         } catch (e) {
             console.error("Error saving availability:", e);
             toast.error("Failed to save availability");
+        }
+    },
+
+    handleUpdateOrganizationName: async (orgId, name) => {
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/organizations/${orgId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name }),
+                credentials: 'include',
+            });
+            if (res.ok) {
+                toast.success("Organization name updated successfully!");
+                await get().fetchOrgsData();
+                const { chatbot } = get();
+                if (chatbot && chatbot.organizationId === orgId) {
+                    set({
+                        chatbot: {
+                            ...chatbot,
+                            organization: {
+                                ...chatbot.organization,
+                                name
+                            }
+                        }
+                    });
+                }
+            } else {
+                const data = await res.json();
+                toast.error(data.error || "Failed to update organization name");
+            }
+        } catch (e) {
+            console.error(e);
+            toast.error("Failed to update organization name");
+        }
+    },
+
+    handleMockInviteMember: async (orgId, email) => {
+        try {
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+            const res = await fetch(`${apiUrl}/api/organizations/${orgId}/mock-invite`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email }),
+                credentials: 'include',
+            });
+            const data = await res.json();
+            if (res.ok) {
+                toast.success(data.message || `Mock invitation email sent to ${email}!`);
+                await get().fetchOrgsData();
+            } else {
+                toast.error(data.error || "Failed to invite teammate");
+            }
+        } catch (e) {
+            console.error(e);
+            toast.error("Failed to invite teammate");
         }
     }
 }));

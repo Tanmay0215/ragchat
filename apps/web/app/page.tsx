@@ -51,7 +51,7 @@ export default function Home() {
           };
         `}
       </Script>
-      <Script src="https://ragchat-widget.vercel.app/widget.js" strategy="afterInteractive" async />
+      <Script src={process.env.NODE_ENV === 'development' ? "http://localhost:5173/widget.js" : "https://ragchat-widget.vercel.app/widget.js"} strategy="afterInteractive" async />
 
       <script
         type="application/ld+json"

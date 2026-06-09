@@ -1,6 +1,6 @@
 import { db } from '../db';
 import * as schema from '../db/schema';
-import { eq, asc, and, inArray } from 'drizzle-orm';
+import { eq, asc, and, inArray, sql } from 'drizzle-orm';
 import { AuthRequest } from '../middleware/auth';
 import fs from 'fs';
 import { processDocument, processLink } from '../services/rag';
@@ -22,7 +22,21 @@ export const getChatbots = async (req: AuthRequest, res: any) => {
                 with: { organization: true }
             });
         }
-        res.json({ chatbots });
+
+        const chatbotsWithUsage = await Promise.all(chatbots.map(async (bot) => {
+            const usageResult = await db.select({ count: sql<number>`count(*)` })
+                .from(schema.message)
+                .where(and(
+                    eq(schema.message.chatbotId, bot.id),
+                    eq(schema.message.role, 'model')
+                ));
+            return {
+                ...bot,
+                messageUsage: Number(usageResult[0]?.count || 0)
+            };
+        }));
+
+        res.json({ chatbots: chatbotsWithUsage });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Failed to fetch chatbots' });
@@ -57,8 +71,19 @@ export const getChatbotById = async (req: AuthRequest, res: any) => {
         if (!hasAccess) {
             return res.status(403).json({ error: 'Forbidden' });
         }
+
+        const usageResult = await db.select({ count: sql<number>`count(*)` })
+            .from(schema.message)
+            .where(and(
+                eq(schema.message.chatbotId, chatbot.id),
+                eq(schema.message.role, 'model')
+            ));
+        const chatbotWithUsage = {
+            ...chatbot,
+            messageUsage: Number(usageResult[0]?.count || 0)
+        };
         
-        res.json({ chatbot });
+        res.json({ chatbot: chatbotWithUsage });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Failed to fetch chatbot' });
@@ -112,8 +137,20 @@ export const updateChatbot = async (req: AuthRequest, res: any) => {
                 organization: true
             }
         });
+        if (!chatbot) return res.status(404).json({ error: 'Chatbot not found' });
 
-        res.json({ success: true, chatbot });
+        const usageResult = await db.select({ count: sql<number>`count(*)` })
+            .from(schema.message)
+            .where(and(
+                eq(schema.message.chatbotId, chatbot.id),
+                eq(schema.message.role, 'model')
+            ));
+        const chatbotWithUsage = {
+            ...chatbot,
+            messageUsage: Number(usageResult[0]?.count || 0)
+        };
+
+        res.json({ success: true, chatbot: chatbotWithUsage });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: 'Failed to update chatbot' });
@@ -334,8 +371,20 @@ We do not sell, rent, or lease your custom chat transcripts or corporate knowled
         where: eq(schema.chatbot.id, newChatbot.id),
         with: { organization: true }
     });
+    if (!chatbot) return res.status(404).json({ error: 'Chatbot not found after upload' });
 
-    res.json({ success: true, chatbot });
+    const usageResult = await db.select({ count: sql<number>`count(*)` })
+        .from(schema.message)
+        .where(and(
+            eq(schema.message.chatbotId, chatbot.id),
+            eq(schema.message.role, 'model')
+        ));
+    const chatbotWithUsage = {
+        ...chatbot,
+        messageUsage: Number(usageResult[0]?.count || 0)
+    };
+
+    res.json({ success: true, chatbot: chatbotWithUsage });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: 'Upload failed' });
@@ -449,8 +498,32 @@ export const getChatbotAnalytics = async (req: AuthRequest, res: any) => {
       lastActivity = lastConversation.updatedAt.toISOString();
     }
 
+    // Calculate daily messages count
+    const dailyMessages: Record<string, number> = {};
+    allMessages.forEach(msg => {
+      const date = new Date(msg.createdAt).toISOString().split('T')[0];
+      dailyMessages[date] = (dailyMessages[date] || 0) + 1;
+    });
+    const messageUsageData = Object.entries(dailyMessages).map(([date, count]) => ({
+      time: date,
+      value: count
+    })).sort((a, b) => a.time.localeCompare(b.time));
+
+    // Calculate daily conversations count
+    const dailyConversations: Record<string, number> = {};
+    conversations.forEach(c => {
+      const date = new Date(c.createdAt).toISOString().split('T')[0];
+      dailyConversations[date] = (dailyConversations[date] || 0) + 1;
+    });
+    const conversationUsageData = Object.entries(dailyConversations).map(([date, count]) => ({
+      time: date,
+      value: count
+    })).sort((a, b) => a.time.localeCompare(b.time));
+
     res.json({ 
       tokenUsageData,
+      messageUsageData,
+      conversationUsageData,
       totalTokens,
       totalMessages,
       totalConversations,

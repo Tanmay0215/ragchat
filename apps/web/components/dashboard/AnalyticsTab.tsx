@@ -2,7 +2,10 @@
 import React, { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { 
+    AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+    BarChart, Bar, PieChart, Pie, Cell, Legend 
+} from 'recharts';
 
 import { useInboxStore } from './inboxStore';
 
@@ -106,61 +109,93 @@ export default function AnalyticsTab() {
                             </CardContent>
                         </Card>
 
-                        {/* Breakdown */}
+                        {/* Analytics Breakdown & Trends Grid */}
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <Card>
+                            {/* User vs AI Ratio */}
+                            <Card className="flex flex-col h-full">
                                 <CardHeader>
-                                    <CardTitle className="text-sm font-bold">Traffic Ratios</CardTitle>
+                                    <CardTitle className="text-sm font-bold">User vs AI Ratio</CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-3 text-xs">
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>User Input Lines</span>
-                                        <span className="font-bold">{analytics?.userMessages || 0} messages</span>
-                                    </div>
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>Model Outputs</span>
-                                        <span className="font-bold">{analytics?.modelMessages || 0} responses</span>
-                                    </div>
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>Telemetry Messages</span>
-                                        <span className="font-bold">{analytics?.messageCount || 0} tracked</span>
-                                    </div>
+                                <CardContent className="h-[200px] w-full pt-0 relative">
+                                    {!(analytics?.userMessages || analytics?.modelMessages) ? (
+                                        <div className="text-xs text-muted-foreground italic">No ratio data.</div>
+                                    ) : (
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <PieChart>
+                                                <Pie
+                                                    data={[
+                                                        { name: 'User Messages', value: analytics?.userMessages || 0 },
+                                                        { name: 'AI Responses', value: analytics?.modelMessages || 0 }
+                                                    ]}
+                                                    cx="50%"
+                                                    cy="45%"
+                                                    innerRadius={35}
+                                                    outerRadius={55}
+                                                    paddingAngle={4}
+                                                    dataKey="value"
+                                                >
+                                                    <Cell fill="#0ea5e9" />
+                                                    <Cell fill="#6366f1" />
+                                                </Pie>
+                                                <Tooltip formatter={(value) => [`${value} msg`, 'Count']} />
+                                                <Legend 
+                                                    verticalAlign="bottom" 
+                                                    align="center" 
+                                                    layout="horizontal"
+                                                    iconType="circle"
+                                                    wrapperStyle={{ fontSize: '10px' }}
+                                                />
+                                            </PieChart>
+                                        </ResponsiveContainer>
+                                    )}
                                 </CardContent>
                             </Card>
 
-                            <Card>
+                            {/* Message Volume Trend */}
+                            <Card className="flex flex-col h-full">
                                 <CardHeader>
-                                    <CardTitle className="text-sm font-bold">Inbox Statistics</CardTitle>
+                                    <CardTitle className="text-sm font-bold">Daily Message Volume</CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-3 text-xs">
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>Average Exchange Depth</span>
-                                        <span className="font-bold">{analytics?.avgMessagesPerConversation || 0} messages/chat</span>
-                                    </div>
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>Most Recent Live Activity</span>
-                                        <span className="font-bold">{analytics?.lastActivity ? new Date(analytics.lastActivity).toLocaleDateString() : 'None'}</span>
-                                    </div>
+                                <CardContent className="h-[200px] w-full pt-4 flex-1">
+                                    {(!analytics?.messageUsageData || analytics.messageUsageData.length === 0) ? (
+                                        <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
+                                            No message activity recorded.
+                                        </div>
+                                    ) : (
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <BarChart data={analytics.messageUsageData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                                <XAxis dataKey="time" tick={{ fontSize: 9 }} />
+                                                <YAxis tick={{ fontSize: 9 }} />
+                                                <Tooltip />
+                                                <Bar dataKey="value" name="Messages" fill="#6366f1" radius={[4, 4, 0, 0]} />
+                                            </BarChart>
+                                        </ResponsiveContainer>
+                                    )}
                                 </CardContent>
                             </Card>
 
-                            <Card>
+                            {/* Conversation Volume Trend */}
+                            <Card className="flex flex-col h-full">
                                 <CardHeader>
-                                    <CardTitle className="text-sm font-bold">Cost & Model Details</CardTitle>
+                                    <CardTitle className="text-sm font-bold">Daily New Conversations</CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-3 text-xs">
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>Active AI Model</span>
-                                        <span className="font-bold text-indigo-500">Gemini 3.1 Flash Lite</span>
-                                    </div>
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>Blended Rate</span>
-                                        <span className="font-bold">$0.15 / 1M tokens</span>
-                                    </div>
-                                    <div className="flex justify-between border-b pb-1">
-                                        <span>Total Estimated Spend</span>
-                                        <span className="font-black text-rose-500">{formatCost(calculatedCost)}</span>
-                                    </div>
+                                <CardContent className="h-[200px] w-full pt-4 flex-1">
+                                    {(!analytics?.conversationUsageData || analytics.conversationUsageData.length === 0) ? (
+                                        <div className="flex items-center justify-center h-full text-xs text-muted-foreground">
+                                            No conversation activity recorded.
+                                        </div>
+                                    ) : (
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <BarChart data={analytics.conversationUsageData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                                <XAxis dataKey="time" tick={{ fontSize: 9 }} />
+                                                <YAxis tick={{ fontSize: 9 }} />
+                                                <Tooltip />
+                                                <Bar dataKey="value" name="Chats" fill="#10b981" radius={[4, 4, 0, 0]} />
+                                            </BarChart>
+                                        </ResponsiveContainer>
+                                    )}
                                 </CardContent>
                             </Card>
                         </div>
